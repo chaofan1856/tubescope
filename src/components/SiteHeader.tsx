@@ -77,7 +77,7 @@ export default function SiteHeader({ user }: { user: User }) {
       <div className="wrap inner">
         <Link href="/" className="logo">
           <LogoMark />
-          TubeScope
+          <span className="logo-txt">TubeScope</span>
         </Link>
         <nav className="nav" aria-label={t('菜单')}>
           {NAV.map((n) =>
@@ -119,7 +119,10 @@ export default function SiteHeader({ user }: { user: User }) {
         {/* 桌面端右侧 */}
         <div className="only-d" style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           {langBtn}
-          <Link href="/submit">
+          <Link href="/search" className="m-icon-btn search-ic" aria-label={t('搜索')}>
+            <SearchOutlined />
+          </Link>
+          <Link href="/submit" className="submit-btn">
             <Button>{t('+ 提交收录')}</Button>
           </Link>
           {user ? (
@@ -137,7 +140,7 @@ export default function SiteHeader({ user }: { user: User }) {
             </Dropdown>
           ) : (
             <>
-              <Link href="/auth">
+              <Link href="/auth" className="login-btn">
                 <Button type="text">{t('登录')}</Button>
               </Link>
               <Link href="/auth?tab=register">
