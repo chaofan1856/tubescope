@@ -1,0 +1,209 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Avatar, Button, Drawer, Dropdown, Input } from 'antd';
+import {
+  BarChartOutlined,
+  CrownOutlined,
+  HomeOutlined,
+  MenuOutlined,
+  PieChartOutlined,
+  GlobalOutlined,
+  TranslationOutlined,
+  PlusCircleOutlined,
+  RobotOutlined,
+  SearchOutlined,
+  SettingOutlined,
+  UserOutlined
+} from '@ant-design/icons';
+import { LogoMark } from './Logo';
+import { useT } from './LangProvider';
+
+const NAV = [
+  { href: '/', label: '首页', icon: <HomeOutlined /> },
+  { href: '/rank', label: '排行榜', icon: <BarChartOutlined /> },
+  { href: '/distribution', label: '数据分布', icon: <PieChartOutlined /> },
+  { href: '/ai', label: 'AI 博主', icon: <RobotOutlined /> },
+  { href: '/chinese', label: '中文博主', icon: <GlobalOutlined /> },
+  { href: '/pricing', label: '会员', icon: <CrownOutlined /> }
+];
+
+type User = { email: string; role: string; name?: string | null } | null;
+
+export default function SiteHeader({ user }: { user: User }) {
+  const path = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const t = useT();
+  // 切换语言：写 cookie 后刷新服务端组件
+  function switchLang() {
+    const next = t.lang === 'en' ? 'zh' : 'en';
+    document.cookie = `ts_lang=${next}; path=/; max-age=31536000; samesite=lax`;
+    setOpen(false);
+    router.refresh();
+  }
+  const langBtn = (
+    <Button type="text" icon={<TranslationOutlined />} onClick={switchLang} aria-label={t('语言')}>
+      {t.lang === 'en' ? '中文' : 'EN'}
+    </Button>
+  );
+  const isOn = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+
+  // 路由变化后关闭抽屉
+  useEffect(() => setOpen(false), [path]);
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setOpen(false);
+    router.refresh();
+    router.push('/');
+  }
+
+  function search(q: string) {
+    q = q.trim();
+    if (q) router.push(`/search?q=${encodeURIComponent(q)}`);
+  }
+
+  return (
+    <header className="site-header">
+      <div className="wrap inner">
+        <Link href="/" className="logo">
+          <LogoMark />
+          TubeScope
+        </Link>
+        <nav className="nav" aria-label={t('菜单')}>
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
+              {t(n.label)}
+            </Link>
+          ))}
+        </nav>
+        {path !== '/' && (
+          <Input
+            className="header-search"
+            allowClear
+            prefix={<SearchOutlined style={{ color: '#6B7285' }} />}
+            placeholder={t('搜索频道、@handle')}
+            style={{ flex: '0 1 280px', borderRadius: 12, background: '#F6F7FB' }}
+            onPressEnter={(e) => search((e.target as HTMLInputElement).value)}
+          />
+        )}
+
+        {/* 桌面端右侧 */}
+        <div className="only-d" style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+          {langBtn}
+          <Link href="/submit">
+            <Button>{t('+ 提交收录')}</Button>
+          </Link>
+          {user ? (
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'account', label: <Link href="/account">{t('个人中心')}</Link> },
+                  ...(user.role === 'ADMIN' ? [{ key: 'admin', label: <Link href="/admin">{t('管理后台')}</Link> }] : []),
+                  { type: 'divider' as const },
+                  { key: 'logout', label: t('退出登录'), onClick: logout }
+                ]
+              }}
+            >
+              <Avatar style={{ background: '#2438E8', cursor: 'pointer' }}>{(user.name || user.email)[0].toUpperCase()}</Avatar>
+            </Dropdown>
+          ) : (
+            <>
+              <Link href="/auth">
+                <Button type="text">{t('登录')}</Button>
+              </Link>
+              <Link href="/auth?tab=register">
+                <Button type="primary">{t('免费注册')}</Button>
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* 移动端右侧 */}
+        <div className="only-m" style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" className="m-icon-btn" style={{ width: 'auto', padding: '0 10px', fontSize: 13, fontWeight: 700 }} onClick={switchLang} aria-label={t('语言')}>
+            {t.lang === 'en' ? '中' : 'EN'}
+          </button>
+          <Link href="/search" className="m-icon-btn" aria-label={t('搜索')}>
+            <SearchOutlined />
+          </Link>
+          <button type="button" className="m-icon-btn" aria-label={t('菜单')} onClick={() => setOpen(true)}>
+            <MenuOutlined />
+          </button>
+        </div>
+      </div>
+
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        placement="right"
+        width="82vw"
+        title={
+          <span className="logo" style={{ fontSize: 17 }}>
+            <LogoMark size={24} />
+            TubeScope
+          </span>
+        }
+        styles={{ body: { padding: '4px 20px 24px' } }}
+      >
+        <Input
+          allowClear
+          size="large"
+          prefix={<SearchOutlined style={{ color: '#6B7285' }} />}
+          placeholder={t('搜索频道、@handle')}
+          style={{ borderRadius: 12, margin: '12px 0 8px' }}
+          onPressEnter={(e) => search((e.target as HTMLInputElement).value)}
+        />
+        <nav className="m-nav" aria-label={t('菜单')}>
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
+              {n.icon}
+              {t(n.label)}
+            </Link>
+          ))}
+          <Link href="/submit" className={isOn('/submit') ? 'on' : ''}>
+            <PlusCircleOutlined />
+            {t('提交收录 / 认领频道')}
+          </Link>
+          {user && (
+            <Link href="/account" className={isOn('/account') ? 'on' : ''}>
+              <UserOutlined />
+              {t('个人中心')}
+            </Link>
+          )}
+          {user?.role === 'ADMIN' && (
+            <Link href="/admin">
+              <SettingOutlined />
+              {t('管理后台')}
+            </Link>
+          )}
+        </nav>
+        <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {user ? (
+            <>
+              <span className="mute" style={{ fontSize: 13 }}>{t('已登录：{email}', { email: user.email })}</span>
+              <Button block size="large" onClick={logout}>
+                {t('退出登录')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link href="/auth?tab=register">
+                <Button block size="large" type="primary">
+                  {t('免费注册')}
+                </Button>
+              </Link>
+              <Link href="/auth">
+                <Button block size="large">
+                  {t('登录')}
+                </Button>
+              </Link>
+            </>
+          )}
+        </div>
+      </Drawer>
+    </header>
+  );
+}

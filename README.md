@@ -1,0 +1,151 @@
+# TubeScope · YouTube 博主排行榜
+
+收录订阅 ≥5 万的 YouTube 频道，按国家、分类、订阅层级排名，每周一更新。
+
+- 前台：Next.js 14（App Router）+ [Ant Design 5](https://ant.design/index-cn)
+- 数据库：PostgreSQL（Prisma ORM）
+- 邮件：[Resend](https://resend.com)（后台可配置）
+- 采集：YouTube Data API v3，GitHub Actions 每周定时运行
+- 部署：代码放 GitHub；可用 Docker 部署到任意服务器，或部署到支持 Node.js 的平台
+
+> 这个版本的代码还没有在本机运行过（当前机器没有 Node.js 和 PostgreSQL）。第一次运行时如有报错，把报错发给我修。
+
+## 功能
+
+**前台**
+- 首页：本周榜单（订阅总榜 / 周增长榜 / 新晋百万 / 播放总榜）、分类和国家入口、广告位
+- 排行榜：顶部筛选（国家多选、分类、订阅区间、周增长率、近 4 周发布数、语言等），5 种排序，最多展示 1,000 条（每页 50 条，共 20 页）
+- 频道详情：订阅/播放每周走势、全球/国家/分类排名、同类频道
+- AI 博主专题、数据分布、搜索（支持粘贴频道链接）
+- 注册（邮箱验证码）/ 登录、收藏、保存筛选条件、提交收录 / 认领 / 纠错、个人中心邮件偏好
+- 会员方案页（价格待定）、5 个广告位（列表内不插广告）
+
+**管理后台** `/admin`（仅管理员）
+- 概览与访问统计：今日 PV/UV、7/30/90 天趋势、热门页面、来源、站内搜索词
+- 频道管理：增删改、隐藏/下榜、**锁定字段**（周更不覆盖手工修改）、CSV 批量导入（先校验再导入）、修改记录
+- 收录审核：收录 / 认领 / 纠错，通过后自动建档或修改并锁定字段，邮件通知提交人
+- 分类与国家维护
+- 采集任务：查看历史、手动触发采集、发送周报
+- 邮件 · Resend：API Key（加密存储）、发件人、回复地址、Webhook 密钥、域名 DNS 记录查看、模板编辑、测试发送、发送日志
+- SEO：站点名称与地址、默认描述、分享图、Google/Bing 验证码、robots 禁止路径、sitemap 开关、结构化数据、各页面标题/描述模板（支持变量）
+
+## 本地运行
+
+### 方式一：Docker（推荐，只需要安装 Docker Desktop）
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose exec app npx tsx prisma/seed.ts
+```
+
+打开 http://localhost:3000 ，后台 http://localhost:3000/admin ，管理员账号见 `.env` 里的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`。
+
+### 方式二：Node.js + PostgreSQL
+
+需要 Node.js 20+ 和 PostgreSQL 14+。
+
+```bash
+npm install
+cp .env.example .env        # 修改 DATABASE_URL 指向你的数据库
+npm run db:migrate          # 按 prisma/migrations 建表
+npm run db:seed             # 写入分类、国家、模板、管理员和样例频道
+npm run dev
+```
+
+### 样例数据说明
+
+`db:seed` 写入 18 个头部频道（订阅数、总播放来自 vidIQ 2026-12-13 公开榜单）和 5 个 AI 博主（只有名称，统计待采集）。没有公开数据的字段为空，不编造。
+样例频道没有 YouTube 频道 ID，配置 `YOUTUBE_API_KEY` 后运行一次采集会按 handle 自动补齐。周增长、走势图需要两周以上的快照才会出现。
+
+## 中英文
+
+前台支持中文 / English，页头右上角切换（手机在顶部 EN/中 按钮）。语言保存在 `ts_lang` cookie；首次访问按浏览器语言，非中文默认英文；链接加 `?hl=en` / `?hl=zh` 可直接指定（不用 `lang`，它是排行榜的「频道语言」筛选）（会写入 cookie，sitemap 中也列出了英文入口，页面带 hreflang）。
+
+- 文案词典：`src/lib/i18n/en/*.ts`，以中文原文为键；没有翻译的文案回退中文
+- 服务端组件用 `getT()`（`@/lib/i18n/server`），客户端组件用 `useT()`（`@/components/LangProvider`）
+- 国家名英文按 ISO 代码自动换算；分类英文名在后台「分类与国家」里填写
+- 管理后台、邮件模板、接口报错信息保持中文；英文页面的 SEO 标题使用内置英文模板
+
+## 中文博主专题
+
+与 AI 博主专题并列（`/chinese`，页面顶部可在两个专题间切换），按中国大陆、台湾、香港、马来西亚、新加坡、其他地区细分。
+
+- 后台频道编辑里打开「中文博主」开关即可加入；CSV 导入支持 `isChinese` 列；排行榜筛选有「仅看中文博主」
+- 每周采集时，国家为中国大陆 / 港澳台的频道自动标为中文博主（只会打开，不会自动取消；在「锁定字段」勾选「中文标注」后采集不再改动）
+- 认领人可通过纠错直接修改该标注
+
+## 移动端（H5）
+
+前台与后台都适配手机：顶部菜单抽屉 + 底部标签栏，排行榜在手机上显示为卡片列表，筛选条件放进底部弹出层；后台侧边栏在窄屏收起为抽屉菜单，表格可横向滑动。
+
+## 安全与上线检查
+
+- `SESSION_SECRET`：生产环境必须是 32 位以上随机字符串（`openssl rand -hex 32`），使用示例值时登录功能会拒绝工作
+- `ENCRYPTION_KEY`（可选）：后台保存的 Resend 密钥的加密密钥，不填则沿用 `SESSION_SECRET`；设置后不要随意更换
+- `POSTGRES_PASSWORD`：docker compose 中数据库密码；数据库端口只绑定 `127.0.0.1`，端口号用 `DB_HOST_PORT` 修改（本机已有 PostgreSQL 时改成 5433）
+- 登录、验证码、提交、频道识别接口有限流（进程内存实现，单实例部署适用；多实例请改为 Redis）
+- 验证码输错 5 次作废；退出登录会使该账号所有设备上的登录失效；降级或删除的管理员立即失去权限
+- 周报邮件带一键退订链接与 `List-Unsubscribe` 头，按约每秒 1.6 封节流发送
+
+## 数据库迁移
+
+表结构由 `prisma/migrations` 管理，应用容器启动时自动执行 `prisma migrate deploy`；每周采集任务不再修改表结构。
+
+- 修改 `prisma/schema.prisma` 后，在开发环境执行 `npm run db:migrate:dev -- --name 说明` 生成迁移并提交
+- **之前用 `db push` 建过表的数据库**，先执行一次 `npx prisma migrate resolve --applied 20261217000000_init`，再补上新增字段（或备份数据后重建）
+
+## 数据采集
+
+1. 在 [Google Cloud Console](https://console.cloud.google.com/) 启用 YouTube Data API v3，创建 API Key，填到 `.env` 的 `YOUTUBE_API_KEY`
+2. 手动运行：`npm run collect`，或在后台「采集任务」点「立即采集」
+3. 每 50 个频道消耗 1 个配额单位，默认每天 10,000 单位，约可刷新 50 万个频道
+
+采集规则：订阅跌破 5 万转入观察池，回到 5 万重新上榜；API 不再返回的频道标记为已下榜；后台锁定的字段不会被覆盖。
+
+## 部署到 GitHub
+
+```bash
+git init
+git add .
+git commit -m "TubeScope 初始版本"
+git remote add origin git@github.com:<你的账号>/tubescope.git
+git push -u origin main
+```
+
+在仓库 Settings → Secrets and variables → Actions 添加：
+
+| Secret | 说明 |
+| --- | --- |
+| `DATABASE_URL` | 生产数据库连接串（需要能从 GitHub Actions 访问） |
+| `YOUTUBE_API_KEY` | YouTube Data API 密钥 |
+| `SESSION_SECRET` | 与网站服务器相同，用于解密后台保存的 Resend 配置 |
+| `SITE_URL` | 网站正式地址 |
+
+- `.github/workflows/ci.yml`：每次推送检查类型并构建
+- `.github/workflows/weekly-collect.yml`：每周一 UTC 02:00 采集并发送周报，也可在 Actions 页面手动运行
+
+首次 `npm install` 后请把生成的 `package-lock.json` 一起提交。
+
+## Resend 需要准备的信息
+
+1. Resend 账号和 API Key（Full access 可以在后台看到域名验证状态）
+2. 一个你能修改 DNS 的域名，建议用子域名（如 `mail.example.com`），按 Resend 提示添加 SPF、DKIM 记录
+3. 发件邮箱（属于已验证域名，如 `noreply@mail.example.com`）和发件人名称
+4. 回复地址（可选）
+5. Webhook Signing Secret（可选）：Resend → Webhooks 添加 `https://你的域名/api/webhooks/resend`
+
+都在后台「邮件 · Resend」里填写。没配置时，验证码等邮件会打印在服务器控制台，方便本地调试。
+
+## 目录
+
+```
+prisma/schema.prisma     数据模型
+prisma/seed.ts           初始化数据
+scripts/                 采集、周报脚本
+src/app/(site)/          前台页面
+src/app/admin/           管理后台
+src/app/api/             接口
+src/components/          组件（admin/ 为后台组件）
+src/lib/                 数据库、鉴权、排行查询、采集、邮件、SEO、统计
+```

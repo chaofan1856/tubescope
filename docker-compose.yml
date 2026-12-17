@@ -1,0 +1,33 @@
+# 本地一键运行：docker compose up -d --build
+# 首次启动后执行：docker compose exec app npx tsx prisma/seed.ts
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tubescope
+      # 数据库密码从 .env 的 POSTGRES_PASSWORD 读取；未设置时为本地开发默认值
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tubescope}
+      POSTGRES_DB: tubescope
+    # 只绑定本机回环地址，部署到服务器时数据库不会暴露到公网
+    ports:
+      - '127.0.0.1:${DB_HOST_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tubescope']
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tubescope:${POSTGRES_PASSWORD:-tubescope}@db:5432/tubescope?schema=public
+    ports:
+      - '3000:3000'
+
+volumes:
+  pgdata:

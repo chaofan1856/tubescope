@@ -1,0 +1,273 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ChannelStatus {
+  ACTIVE // 正常展示
+  HIDDEN // 后台隐藏
+  WATCH // 观察池（订阅 < 5 万）
+  REMOVED // 已下榜（删除/封禁/掉粉）
+}
+
+enum SubmissionType {
+  ADD
+  CLAIM
+  CORRECTION
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id              String        @id @default(cuid())
+  email           String        @unique
+  passwordHash    String
+  name            String?
+  role            Role          @default(USER)
+  plan            String        @default("free")
+  emailVerifiedAt DateTime?
+  // 邮件偏好
+  weeklyDigest    Boolean       @default(true)
+  alertThreshold  Boolean       @default(true)
+  alertFilters    Boolean       @default(false)
+  marketing       Boolean       @default(false)
+  tokenVersion    Int           @default(0) // 递增后旧登录凭证全部失效
+  createdAt       DateTime      @default(now())
+  claimedChannels Channel[]     @relation("ChannelClaim")
+  favorites       Favorite[]
+  savedFilters    SavedFilter[]
+  submissions     Submission[]
+}
+
+model EmailCode {
+  id        String    @id @default(cuid())
+  email     String
+  code      String
+  purpose   String    @default("register")
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0) // 输错次数，达到上限后作废
+  createdAt DateTime  @default(now())
+
+  @@index([email, purpose])
+}
+
+model Category {
+  id       Int        @id @default(autoincrement())
+  slug     String     @unique
+  name     String
+  nameEn   String? // 英文名，英文界面使用；为空时显示中文名
+  parentId Int?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  sort     Int        @default(0)
+  channels Channel[]
+}
+
+model Country {
+  code     String    @id // ISO 3166-1 alpha-2
+  name     String
+  sort     Int       @default(0)
+  channels Channel[]
+}
+
+model Channel {
+  id                    String            @id @default(cuid())
+  youtubeId             String?           @unique // UC 开头的频道 ID；手工录入时可为空，由采集脚本按 handle 补齐
+  handle                String?
+  title                 String
+  description           String?
+  thumbnailUrl          String?
+  countryCode           String?
+  country               Country?          @relation(fields: [countryCode], references: [code])
+  categoryId            Int?
+  category              Category?         @relation(fields: [categoryId], references: [id])
+  language              String?
+  isAi                  Boolean           @default(false)
+  isChinese             Boolean           @default(false) // 中文博主（专题）
+  aiSubcategory         String?
+  aiShare               Float? // AI 相关视频占比 0-1
+  isAiGenerated         Boolean           @default(false) // AI 自动生成内容的频道，单独标注
+  status                ChannelStatus     @default(ACTIVE)
+  hiddenSubscriberCount Boolean           @default(false)
+  subscriberCount       BigInt?
+  viewCount             BigInt?
+  videoCount            Int?
+  weeklySubGrowth       BigInt?
+  weeklyGrowthRate      Float? // 周增长率，0.01 = 1%
+  fourWeekSubGrowth     BigInt?
+  weeklyViewGrowth      BigInt?
+  recentVideos          Int? // 近 4 周发布视频数
+  rankGlobal            Int?
+  lockedFields          String[]          @default([]) // 手工锁定的字段，周更不覆盖，如 ["countryCode","categoryId"]
+  source                String            @default("api") // api | manual | seed
+  note                  String?
+  claimedById           String? // 认领人（审核通过后）
+  claimedBy             User?             @relation("ChannelClaim", fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt             DateTime?
+  publishedAt           DateTime?
+  firstIndexedAt        DateTime          @default(now())
+  lastSyncedAt          DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  snapshots             ChannelSnapshot[]
+  favorites             Favorite[]
+
+  @@index([subscriberCount])
+  @@index([countryCode, categoryId])
+  @@index([isAi])
+  @@index([status])
+  @@index([handle])
+  @@index([isChinese, status])
+}
+
+model ChannelSnapshot {
+  id              BigInt   @id @default(autoincrement())
+  channelId       String
+  channel         Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  week            String // ISO 周，如 2026-W51
+  weekStart       DateTime @db.Date
+  subscriberCount BigInt?
+  viewCount       BigInt?
+  videoCount      Int?
+  createdAt       DateTime @default(now())
+
+  @@unique([channelId, week])
+  @@index([week])
+}
+
+model Favorite {
+  userId    String
+  channelId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, channelId])
+}
+
+model SavedFilter {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  query     String // 排行榜 URL 查询串
+  createdAt DateTime @default(now())
+}
+
+model Submission {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        SubmissionType
+  channelUrl  String
+  channelId   String? // 关联到已收录频道（认领/纠错）
+  payload     Json? // 纠错建议值、识别结果等
+  note        String?
+  status      SubmissionStatus @default(PENDING)
+  reviewNote  String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([status, type])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model SeoTemplate {
+  pageType    String   @id // home | rank | channel | ai | distribution | search | pricing
+  title       String
+  description String
+  noindex     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model EmailTemplate {
+  key       String   @id // verify_code | weekly_digest | submission_result | claim_verify
+  name      String
+  subject   String
+  html      String
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model EmailLog {
+  id          String   @id @default(cuid())
+  to          String
+  subject     String
+  templateKey String?
+  resendId    String?  @unique
+  status      String   @default("queued") // queued | sent | delivered | bounced | complained | failed | dev_logged
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+model PageView {
+  id        BigInt   @id @default(autoincrement())
+  path      String
+  referrer  String?
+  visitorId String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path])
+}
+
+model SearchLog {
+  id        BigInt   @id @default(autoincrement())
+  q         String
+  results   Int
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model CollectionJob {
+  id              String    @id @default(cuid())
+  week            String
+  status          String    @default("running") // running | success | failed
+  trigger         String    @default("schedule") // schedule | manual
+  channelsTotal   Int       @default(0)
+  channelsUpdated Int       @default(0)
+  quotaUsed       Int       @default(0)
+  error           String?
+  startedAt       DateTime  @default(now())
+  heartbeatAt     DateTime  @default(now()) // 运行中每批更新；长时间不更新视为进程已中断
+  finishedAt      DateTime?
+  // 迁移中另有部分唯一索引：同一时间只允许一条 running 记录
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

@@ -1,0 +1,44 @@
+import Link from 'next/link';
+import { LogoMark } from './Logo';
+import { getT } from '@/lib/i18n/server';
+
+export default function SiteFooter() {
+  const t = getT();
+  return (
+    <footer className="site-footer">
+      <div className="wrap footer-grid" style={{ display: 'grid', gridTemplateColumns: '2fr repeat(3, minmax(0, 1fr))', gap: 32, paddingTop: 48, paddingBottom: 32 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 360 }}>
+          <span className="logo" style={{ color: '#fff' }}>
+            <LogoMark />
+            TubeScope
+          </span>
+          <span>{t('收录订阅 5 万以上的 YouTube 频道，每周一更新排名与增长数据。')}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <b>{t('产品')}</b>
+          <Link href="/rank">{t('排行榜')}</Link>
+          <Link href="/distribution">{t('数据分布')}</Link>
+          <Link href="/ai">{t('AI 博主')}</Link>
+          <Link href="/chinese">{t('中文博主')}</Link>
+          <Link href="/search">{t('搜索')}</Link>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <b>{t('账户')}</b>
+          <Link href="/auth">{t('登录 / 注册')}</Link>
+          <Link href="/account">{t('个人中心')}</Link>
+          <Link href="/pricing">{t('会员方案')}</Link>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <b>{t('合作')}</b>
+          <Link href="/submit">{t('提交收录')}</Link>
+          <Link href="/submit?type=CLAIM">{t('认领频道')}</Link>
+          <Link href="/pricing#ads">{t('广告投放')}</Link>
+        </div>
+      </div>
+      <div className="wrap" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, paddingTop: 18, paddingBottom: 24, borderTop: '1px solid #262B3D', fontSize: 12, color: '#9AA1B4' }}>
+        <span>{t('数据来自 YouTube Data API 公开统计；订阅数为 3 位有效数字的公开值')}</span>
+        <span>© {new Date().getFullYear()} TubeScope</span>
+      </div>
+    </footer>
+  );
+}
