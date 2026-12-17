@@ -1,3 +1,4 @@
+import PageHead from '@/components/PageHead';
 import Link from 'next/link';
 import { getResendConfig } from '@/lib/settings';
 import { pageMeta } from '@/lib/seo';
@@ -29,14 +30,12 @@ export default async function PricingPage() {
   const replyTo = (await getResendConfig()).replyTo;
   const hrefOf = (h: string) => (h === 'contact' ? (replyTo ? `mailto:${replyTo}?subject=${encodeURIComponent(t('TubeScope 团队版咨询'))}` : '') : h);
   return (
-    <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 40, paddingTop: 40 }}>
-      <header className="rise" style={{ textAlign: 'center' }}>
-        <h1 className="h1">{t('会员方案')}</h1>
-        <p className="sub">{t('榜单永久免费浏览；会员解锁导出、完整历史和无广告。价格待定，开放前会邮件通知注册用户。')}</p>
-      </header>
-      <section className="grid-3">
+    <>
+    <PageHead title={t('会员方案')} sub={t('榜单永久免费浏览；会员解锁导出、完整历史和无广告。价格待定，开放前会邮件通知注册用户。')} />
+    <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>
+      <section className="grid-3 overlap">
         {PLANS.map((p, i) => (
-          <div key={p.name} className="card lift rise" style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 14, animationDelay: `${i * 0.08}s`, ...(p.hot ? { borderColor: '#2438E8', boxShadow: '0 20px 40px -24px rgba(36,56,232,.6)' } : {}) }}>
+          <div key={p.name} className={`card lift rise${p.hot ? ' hot' : ''}`} style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 14, animationDelay: `${i * 0.08}s` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <b style={{ fontSize: 18 }}>{t(p.name)}</b>
               {p.hot && <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 6, background: '#EEF0FF', color: '#1D2DC0', fontWeight: 600 }}>{t('推荐')}</span>}
@@ -73,5 +72,6 @@ export default async function PricingPage() {
         </div>
       </section>
     </main>
+    </>
   );
 }

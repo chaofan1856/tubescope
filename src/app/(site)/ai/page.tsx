@@ -12,6 +12,7 @@ import SortBar from '@/components/SortBar';
 import Pager from '@/components/Pager';
 import ParamTabs from '@/components/ParamTabs';
 import TopicSwitch from '@/components/TopicSwitch';
+import CountUp from '@/components/CountUp';
 import { getT } from '@/lib/i18n/server';
 import { AdSlot } from '@/components/Bits';
 
@@ -42,12 +43,8 @@ export default async function AiPage({ searchParams }: Props) {
 
   return (
     <>
-      <section className="hero" style={{ background: '#0E1222' }}>
-        <svg className="deco" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <circle cx="1200" cy="60" r="200" fill="#FF5A36" opacity="0.18" />
-          <circle cx="1320" cy="240" r="120" fill="#2438E8" opacity="0.35" />
-        </svg>
-        <div className="wrap rise ai-hero" style={{ position: 'relative', paddingTop: 48, paddingBottom: 48, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 24, alignItems: 'flex-end' }}>
+      <section className="hero t-ai">
+        <div className="wrap rise ai-hero" style={{ position: 'relative', paddingTop: 56, paddingBottom: 56, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 24, alignItems: 'flex-end' }}>
           <div>
             <TopicSwitch active="ai" />
             <h1 className="ai-h1" style={{ margin: '14px 0 0', fontSize: 42, fontWeight: 800, letterSpacing: '-.02em' }}>{t('AI 博主排行榜')}</h1>
@@ -62,7 +59,7 @@ export default async function AiPage({ searchParams }: Props) {
             ].map(([a, b]) => (
               <div key={a as string}>
                 <div style={{ fontSize: 13, color: '#9AA1B4' }}>{a}</div>
-                <div style={{ fontSize: 28, fontWeight: 800, whiteSpace: 'nowrap' }}>{(b as number).toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN')}</div>
+                <div style={{ fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap' }}><CountUp value={b as number} locale={t.lang === 'en' ? 'en-US' : 'zh-CN'} /></div>
               </div>
             ))}
           </div>

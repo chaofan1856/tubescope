@@ -13,6 +13,7 @@ import RankTable, { RankRow } from '@/components/RankTable';
 import SortBar from '@/components/SortBar';
 import Pager from '@/components/Pager';
 import { AdSlot } from '@/components/Bits';
+import PageHead from '@/components/PageHead';
 import { getT } from '@/lib/i18n/server';
 import { categoryLabel, countryLabel } from '@/lib/i18n';
 
@@ -50,21 +51,26 @@ export default async function RankPage({ searchParams }: Props) {
   const title = (t.lang === 'en' ? ['Top', country, category, 'YouTube Channels'].filter(Boolean).join(' ') : `${country}${category}YouTube 频道排行榜`);
 
   return (
-    <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 28 }}>
-      <nav className="mute" style={{ fontSize: 13 }}>
-        <Link href="/">{t('首页')}</Link> / {t('排行榜')}{category ? ` / ${category}` : ''}
-      </nav>
-      <header className="rise" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
-        <div>
-          <h1 className="h1" style={{ fontSize: 34 }}>{title}</h1>
-          <p className="sub">
+    <>
+      <PageHead
+        crumbs={
+          <>
+            <Link href="/">{t('首页')}</Link> / {t('排行榜')}
+            {category ? ` / ${category}` : ''}
+          </>
+        }
+        title={title}
+        sub={
+          <>
             {t('{week} · 共 {n} 个频道符合条件', { week: week.label, n: num(result.total) })}
             {result.total > shown ? t('，展示前 {n} 条', { n: num(shown) }) : ''}
-          </p>
-        </div>
-      </header>
-
+          </>
+        }
+      />
+    <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="overlap-d">
       <RankFilters initial={q} countries={countries} categories={categories} loggedIn={!!session} />
+      </div>
 
       <AdSlot name={t('排行榜通栏广告')} size="1200×90" lang={t.lang} />
 
@@ -82,5 +88,6 @@ export default async function RankPage({ searchParams }: Props) {
         </div>
       </section>
     </main>
+    </>
   );
 }

@@ -12,7 +12,7 @@ const dict: Record<string, string> = {
   '提交收录': 'Submit a channel',
   '认领频道': 'Claim channel',
   '广告投放': 'Advertising',
-  '会员方案': 'Pricing plans',
+  '会员方案': 'Pricing',
   '分类': 'Categories',
 
   // 首页 hero

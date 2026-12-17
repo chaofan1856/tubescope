@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Avatar, Button, Drawer, Dropdown, Input } from 'antd';
 import {
+  AppstoreOutlined,
+  DownOutlined,
   BarChartOutlined,
   CrownOutlined,
   HomeOutlined,
@@ -20,13 +22,18 @@ import {
 import { LogoMark } from './Logo';
 import { useT } from './LangProvider';
 
-const NAV = [
+// 主导航；「专题榜」是下拉分组，收纳 AI 博主与中文博主
+type NavItem = { href: string; label: string; icon: React.ReactNode; desc?: string; color?: string };
+const TOPICS: NavItem[] = [
+  { href: '/ai', label: 'AI 博主', icon: <RobotOutlined />, desc: 'AI 资讯、工具测评、编程开发等频道', color: 'linear-gradient(135deg,#FF8A3D,#FF5C8A)' },
+  { href: '/chinese', label: '中文博主', icon: <GlobalOutlined />, desc: '中国大陆、港澳台、东南亚及海外中文频道', color: 'linear-gradient(135deg,#E6303C,#FFB800)' }
+];
+const NAV: (NavItem | { group: string; icon: React.ReactNode; items: NavItem[] })[] = [
   { href: '/', label: '首页', icon: <HomeOutlined /> },
   { href: '/rank', label: '排行榜', icon: <BarChartOutlined /> },
+  { group: '专题榜', icon: <AppstoreOutlined />, items: TOPICS },
   { href: '/distribution', label: '数据分布', icon: <PieChartOutlined /> },
-  { href: '/ai', label: 'AI 博主', icon: <RobotOutlined /> },
-  { href: '/chinese', label: '中文博主', icon: <GlobalOutlined /> },
-  { href: '/pricing', label: '会员', icon: <CrownOutlined /> }
+  { href: '/pricing', label: '会员方案', icon: <CrownOutlined /> }
 ];
 
 type User = { email: string; role: string; name?: string | null } | null;
@@ -73,11 +80,30 @@ export default function SiteHeader({ user }: { user: User }) {
           TubeScope
         </Link>
         <nav className="nav" aria-label={t('菜单')}>
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
-              {t(n.label)}
-            </Link>
-          ))}
+          {NAV.map((n) =>
+            'group' in n ? (
+              <div key={n.group} className="nav-drop">
+                <button type="button" className={n.items.some((i) => isOn(i.href)) ? 'on' : ''} aria-haspopup="true">
+                  {t(n.group)} <DownOutlined style={{ fontSize: 10 }} />
+                </button>
+                <div className="nav-panel" role="menu">
+                  {n.items.map((i) => (
+                    <Link key={i.href} href={i.href} role="menuitem" className={isOn(i.href) ? 'cur' : ''}>
+                      <span className="nav-ic" style={{ background: i.color }}>{i.icon}</span>
+                      <span>
+                        <b>{t(i.label)}</b>
+                        <small>{t(i.desc!)}</small>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
+                {t(n.label)}
+              </Link>
+            )
+          )}
         </nav>
         {path !== '/' && (
           <Input
@@ -157,12 +183,26 @@ export default function SiteHeader({ user }: { user: User }) {
           onPressEnter={(e) => search((e.target as HTMLInputElement).value)}
         />
         <nav className="m-nav" aria-label={t('菜单')}>
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
-              {n.icon}
-              {t(n.label)}
-            </Link>
-          ))}
+          {NAV.map((n) =>
+            'group' in n ? (
+              <div key={n.group} className="m-group">
+                <div className="m-group-t">{t(n.group)}</div>
+                <div className="m-group-items">
+                  {n.items.map((i) => (
+                    <Link key={i.href} href={i.href} className={isOn(i.href) ? 'on' : ''}>
+                      <span className="nav-ic" style={{ background: i.color }}>{i.icon}</span>
+                      {t(i.label)}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
+                {n.icon}
+                {t(n.label)}
+              </Link>
+            )
+          )}
           <Link href="/submit" className={isOn('/submit') ? 'on' : ''}>
             <PlusCircleOutlined />
             {t('提交收录 / 认领频道')}

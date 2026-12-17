@@ -12,6 +12,7 @@ import SortBar from '@/components/SortBar';
 import Pager from '@/components/Pager';
 import ParamTabs from '@/components/ParamTabs';
 import TopicSwitch from '@/components/TopicSwitch';
+import CountUp from '@/components/CountUp';
 import { AdSlot } from '@/components/Bits';
 
 export const dynamic = 'force-dynamic';
@@ -51,12 +52,8 @@ export default async function ChinesePage({ searchParams }: Props) {
 
   return (
     <>
-      <section className="hero" style={{ background: '#0E1222' }}>
-        <svg className="deco" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <circle cx="1200" cy="60" r="200" fill="#E0312B" opacity="0.22" />
-          <circle cx="1320" cy="240" r="120" fill="#F5B400" opacity="0.25" />
-        </svg>
-        <div className="wrap rise ai-hero" style={{ position: 'relative', paddingTop: 48, paddingBottom: 48, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 24, alignItems: 'flex-end' }}>
+      <section className="hero t-zh">
+        <div className="wrap rise ai-hero" style={{ position: 'relative', paddingTop: 56, paddingBottom: 56, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 24, alignItems: 'flex-end' }}>
           <div>
             <TopicSwitch active="chinese" />
             <h1 className="ai-h1" style={{ margin: '14px 0 0', fontSize: 42, fontWeight: 800, letterSpacing: '-.02em' }}>{t('中文博主排行榜')}</h1>
@@ -69,7 +66,7 @@ export default async function ChinesePage({ searchParams }: Props) {
             ].map(([a, b]) => (
               <div key={a as string}>
                 <div style={{ fontSize: 13, color: '#9AA1B4' }}>{a}</div>
-                <div style={{ fontSize: 28, fontWeight: 800, whiteSpace: 'nowrap' }}>{num(b as number)}</div>
+                <div style={{ fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap' }}><CountUp value={b as number} locale={t.lang === 'en' ? 'en-US' : 'zh-CN'} /></div>
               </div>
             ))}
           </div>

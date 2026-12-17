@@ -74,6 +74,9 @@ const dict: Record<string, string> = {
   '仅看中文博主': 'Chinese-language creators only',
   'AI 生成频道': 'AI-generated channels',
   'AI 专题赞助位': 'AI topic sponsor slot',
-  '以 AI 为主要内容的频道：资讯、工具测评、编程开发、论文解读等。AI 自动生成内容的频道单独标注，不计入本榜。': 'Channels mainly about AI: news, tool reviews, coding, paper explainers and more. Channels that auto-generate content with AI are flagged separately and excluded from this ranking.'
+  '以 AI 为主要内容的频道：资讯、工具测评、编程开发、论文解读等。AI 自动生成内容的频道单独标注，不计入本榜。': 'Channels mainly about AI: news, tool reviews, coding, paper explainers and more. Channels that auto-generate content with AI are flagged separately and excluded from this ranking.',
+  '专题榜': 'Topics',
+  'AI 资讯、工具测评、编程开发等频道': 'AI news, tool reviews, coding and more',
+  '中国大陆、港澳台、东南亚及海外中文频道': 'Chinese-language channels worldwide',
 };
 export default dict;
