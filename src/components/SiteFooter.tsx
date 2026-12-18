@@ -17,6 +17,7 @@ export default function SiteFooter() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <b>{t('产品')}</b>
           <Link href="/rank">{t('排行榜')}</Link>
+          <Link href="/top">{t('榜单大全')}</Link>
           <Link href="/distribution">{t('数据分布')}</Link>
           <Link href="/ai">{t('AI 博主')}</Link>
           <Link href="/chinese">{t('中文博主')}</Link>

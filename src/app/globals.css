@@ -492,3 +492,19 @@ a.ch-cell:hover img, a.ch-cell:hover > span:first-child { transform: scale(1.06)
   .site-header .logo-txt, .site-header .login-btn { display: none; }
   .site-header .inner { gap: 10px; }
 }
+
+/* ===== 长尾榜单页 ===== */
+.top-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.top-links a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; border: 1px solid #E6E8EF; background: #FAFBFD; color: #2A3042; font-size: 13px; transition: border-color .2s, background .2s, transform .2s; }
+.top-links a:hover { border-color: rgba(166,107,255,.6); background: #F6F2FF; color: #0E1222; transform: translateY(-1px); }
+.top-links a b { font-size: 12px; font-weight: 600; color: #8E95AE; }
+.top-links a.thin { opacity: .72; }
+.faq { display: flex; flex-direction: column; }
+.faq details { border-top: 1px solid #EEF0F6; padding: 14px 0; }
+.faq details:first-child { border-top: 0; padding-top: 4px; }
+.faq summary { cursor: pointer; font-weight: 600; color: #0E1222; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::before { content: "Q"; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 10px; border-radius: 6px; background: var(--grad); color: #fff; font-size: 11px; font-weight: 800; vertical-align: 1px; }
+.faq p { margin: 8px 0 0 30px; color: #4A5163; line-height: 1.75; }
+.btn-line { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid #E0E3EC; background: #fff; color: #2A3042; font-weight: 600; white-space: nowrap; transition: border-color .2s, color .2s, background .2s; }
+.btn-line:hover { border-color: rgba(166,107,255,.7); background: #F6F2FF; color: #5B3FD6; }

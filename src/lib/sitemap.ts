@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { getSeo } from '@/lib/settings';
+import { topSitemapPaths } from '@/lib/top';
 
 const CHUNK = 45000; // 单个 sitemap 上限 5 万条，留余量
 
@@ -13,7 +14,7 @@ export async function sitemapCount(): Promise<number> {
 
 export async function sitemapEntries(id: number, base: string): Promise<Entry[]> {
   if (id === 0) {
-    const [cats, countries] = await Promise.all([db.category.findMany({ select: { slug: true } }), db.country.findMany({ select: { code: true } })]);
+    const [cats, countries, tops] = await Promise.all([db.category.findMany({ select: { slug: true } }), db.country.findMany({ select: { code: true } }), topSitemapPaths()]);
     return [
       { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
       { url: `${base}/rank`, changeFrequency: 'weekly', priority: 0.9 },
@@ -24,7 +25,14 @@ export async function sitemapEntries(id: number, base: string): Promise<Entry[]>
       { url: `${base}/distribution`, changeFrequency: 'weekly', priority: 0.6 },
       { url: `${base}/pricing`, changeFrequency: 'monthly', priority: 0.3 },
       ...cats.map((c) => ({ url: `${base}/rank?cat=${c.slug}`, changeFrequency: 'weekly', priority: 0.8 })),
-      ...countries.map((c) => ({ url: `${base}/rank?country=${c.code}`, changeFrequency: 'weekly', priority: 0.8 }))
+      ...countries.map((c) => ({ url: `${base}/rank?country=${c.code}`, changeFrequency: 'weekly', priority: 0.8 })),
+      // 长尾榜单页：只列频道数达到收录门槛的，中英文各一条
+      { url: `${base}/top`, changeFrequency: 'weekly', priority: 0.8 },
+      { url: `${base}/top?hl=en`, changeFrequency: 'weekly', priority: 0.6 },
+      ...tops.flatMap((p) => [
+        { url: `${base}${p}`, changeFrequency: 'weekly', priority: 0.7 },
+        { url: `${base}${p}?hl=en`, changeFrequency: 'weekly', priority: 0.5 }
+      ])
     ];
   }
   const rows = await db.channel.findMany({

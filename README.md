@@ -149,3 +149,14 @@ src/app/api/             接口
 src/components/          组件（admin/ 为后台组件）
 src/lib/                 数据库、鉴权、排行查询、采集、邮件、SEO、统计
 ```
+
+## 长尾榜单页（/top）
+
+为搜索引擎准备的固定地址榜单页，内容全部来自数据库实时聚合：
+
+- `/top`：榜单大全（按国家、分类、语言、国家 × 分类）
+- `/top/country/jp`、`/top/category/gaming`、`/top/country/jp/gaming`、`/top/language/ja`
+
+每页包含根据数据生成的摘要、订阅 Top 100、本周增长榜、相关榜单内链、常见问题，以及 BreadcrumbList / ItemList / FAQPage 结构化数据。
+频道数少于 `TOP_INDEX_MIN`（`src/lib/top.ts`，默认 10）的页面设为 `noindex`，也不写入 sitemap；达到门槛后自动进入 sitemap（中英文各一条）。
+SEO 标题模板在后台「SEO 设置」中的「长尾榜单页」「榜单大全」两项可改。

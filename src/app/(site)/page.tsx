@@ -186,7 +186,7 @@ export default async function Home() {
               <span className="arrow">→</span>
             </Link>
             {cats.map((c, i) => (
-              <Link key={c.id} href={`/rank?cat=${c.slug}`} className="tile">
+              <Link key={c.id} href={`/top/category/${c.slug}`} className="tile">
                 <span className="ic" style={{ background: TINTS[i % 8][0], color: TINTS[i % 8][1] }}>{categoryLabel(c, t.lang)[0]}</span>
                 <span style={{ flex: 1 }}>
                   <b style={{ display: 'block' }}>{categoryLabel(c, t.lang)}</b>
@@ -204,7 +204,7 @@ export default async function Home() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12 }}>
             {countryCounts.map((c, i) => (
-              <Link key={c.countryCode || 'unknown'} href={`/rank?country=${c.countryCode || 'unknown'}`} className="tile" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+              <Link key={c.countryCode || 'unknown'} href={c.countryCode ? `/top/country/${c.countryCode.toLowerCase()}` : '/rank?country=unknown'} className="tile" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
                 <span className="ic" style={{ width: 'auto', height: 24, padding: '0 8px', fontSize: 12, borderRadius: 7, background: TINTS[i % 8][0], color: TINTS[i % 8][1] }}>{c.countryCode || '??'}</span>
                 <b>{c.countryCode ? countryLabel(c.countryCode, countryNames[c.countryCode], t.lang) : t('未知国家')}</b>
                 <span className="mute" style={{ fontSize: 12 }}>{t('{n} 个频道', { n: num(c._count) })}</span>

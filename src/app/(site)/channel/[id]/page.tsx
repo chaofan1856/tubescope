@@ -76,15 +76,20 @@ export default async function ChannelPage({ params }: Props) {
     </div>
   );
 
+  // 面包屑指向长尾榜单页：榜单大全 / 国家 / 国家 × 分类（没有国家时用分类页）
+  const cc = c.countryCode?.toLowerCase();
+  const crumbs: { name: string; href: string }[] = [{ name: t('榜单大全'), href: '/top' }];
+  if (cc) crumbs.push({ name: countryName, href: `/top/country/${cc}` });
+  if (c.category) crumbs.push({ name: catName, href: cc ? `/top/country/${cc}/${c.category.slug}` : `/top/category/${c.category.slug}` });
+
   const jsonLd = seo.jsonLd
     ? {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: t('首页'), item: `${seo.siteUrl}/` },
-          { '@type': 'ListItem', position: 2, name: t('排行榜'), item: `${seo.siteUrl}/rank` },
-          ...(c.category ? [{ '@type': 'ListItem', position: 3, name: catName, item: `${seo.siteUrl}/rank?cat=${c.category.slug}` }] : []),
-          { '@type': 'ListItem', position: c.category ? 4 : 3, name: c.title, item: `${seo.siteUrl}/channel/${c.id}` }
+          ...crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 2, name: x.name, item: `${seo.siteUrl}${x.href}` })),
+          { '@type': 'ListItem', position: crumbs.length + 2, name: c.title, item: `${seo.siteUrl}/channel/${c.id}` }
         ]
       }
     : null;
@@ -93,13 +98,13 @@ export default async function ChannelPage({ params }: Props) {
     <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 28 }}>
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(jsonLd) }} />}
       <nav className="mute" style={{ fontSize: 13 }}>
-        <Link href="/">{t('首页')}</Link> / <Link href="/rank">{t('排行榜')}</Link>
-        {c.category && (
-          <>
+        <Link href="/">{t('首页')}</Link>
+        {crumbs.map((x) => (
+          <span key={x.href}>
             {' / '}
-            <Link href={`/rank?cat=${c.category.slug}`}>{catName}</Link>
-          </>
-        )}{' '}
+            <Link href={x.href}>{x.name}</Link>
+          </span>
+        ))}{' '}
         / {c.title}
       </nav>
 
@@ -133,8 +138,8 @@ export default async function ChannelPage({ params }: Props) {
             <b>{t('排名')}</b>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12, fontSize: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="mute">{t('全球')}</span><b className="num">{c.rankGlobal ? `#${num(c.rankGlobal)}` : '—'}</b></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="mute">{countryName || t('国家')}</span><b className="num">{rCountry ? `#${num(rCountry)}` : '—'}</b></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="mute">{catName || t('分类')}</span><b className="num">{rCat ? `#${num(rCat)}` : '—'}</b></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="mute">{cc ? <Link href={`/top/country/${cc}`}>{countryName}</Link> : t('国家')}</span><b className="num">{rCountry ? `#${num(rCountry)}` : '—'}</b></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="mute">{c.category ? <Link href={`/top/category/${c.category.slug}`}>{catName}</Link> : t('分类')}</span><b className="num">{rCat ? `#${num(rCat)}` : '—'}</b></div>
             </div>
           </section>
           <section className="card" style={{ padding: 20, fontSize: 13 }}>

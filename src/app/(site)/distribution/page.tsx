@@ -185,7 +185,7 @@ export default async function DistributionPage() {
                   <tr key={c.code || 'unknown'}>
                     <td className="mute num">{i + 1}</td>
                     <td>
-                      <Link href={`/rank?country=${c.code || 'unknown'}`} className="cty">
+                      <Link href={c.code ? `/top/country/${c.code.toLowerCase()}` : '/rank?country=unknown'} className="cty">
                         <span className="code">{c.code || '??'}</span>
                         {c.code ? countryLabel(c.code, c.name, lang) : t('未知国家')}
                       </Link>
