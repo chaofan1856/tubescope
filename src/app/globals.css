@@ -508,3 +508,123 @@ a.ch-cell:hover img, a.ch-cell:hover > span:first-child { transform: scale(1.06)
 .faq p { margin: 8px 0 0 30px; color: #4A5163; line-height: 1.75; }
 .btn-line { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid #E0E3EC; background: #fff; color: #2A3042; font-weight: 600; white-space: nowrap; transition: border-color .2s, color .2s, background .2s; }
 .btn-line:hover { border-color: rgba(166,107,255,.7); background: #F6F2FF; color: #5B3FD6; }
+.list-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-top: 1px solid #EEF0F4; font-size: 13px; }
+/* 长列表渲染优化：屏幕外的卡片行跳过布局和绘制 */
+.m-list .m-row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+
+/* ===== 广告位 v3 ===== */
+.ad-slot {
+  position: relative; display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 20px; overflow: hidden; isolation: isolate;
+  color: #3A4152; border: 1px solid transparent;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.10), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, rgba(255,92,138,.10), transparent 55%),
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(120deg, rgba(124,92,255,.55), rgba(255,92,138,.45), rgba(255,184,0,.45)) border-box;
+  box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 12px 32px -24px rgba(60,40,140,.35);
+  transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s;
+}
+.ad-slot::before { /* 点阵纹理 */
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: .5; pointer-events: none;
+  background-image: radial-gradient(rgba(110,90,200,.18) 1px, transparent 1px); background-size: 14px 14px;
+  mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent);
+}
+.ad-slot::after { /* 悬停扫光 */
+  content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent); transform: skewX(-18deg); transition: left .8s ease;
+}
+.ad-slot:hover { transform: translateY(-2px); color: #3A4152; border-color: transparent; box-shadow: 0 22px 44px -26px rgba(90,60,220,.55); }
+.ad-slot:hover::after { left: 120%; }
+.ad-slot .ad-label { top: 10px; right: 12px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #7A6FA8; background: rgba(255,255,255,.85); border: 1px solid #E4DEFA; }
+.ad-ic { flex: none; width: 52px; height: 52px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: var(--grad); box-shadow: 0 12px 24px -12px rgba(166,107,255,.9); }
+.ad-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ad-body b { color: #0E1222; font-size: 16px; line-height: 1.35; }
+.ad-body small { font-size: 13px; color: #6B7285; }
+.ad-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ad-cta { flex: none; margin-right: 34px; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: #0E1222; box-shadow: 0 10px 22px -12px rgba(14,18,34,.8); transition: background .25s, transform .25s; }
+.ad-slot:hover .ad-cta { background: var(--grad); transform: translateX(2px); }
+/* 首页卡片位：竖排紧凑 */
+.ad-card { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; }
+.ad-card .ad-cta { margin-right: 0; padding: 7px 14px; font-size: 12px; }
+/* 侧栏 300×250 */
+.ad-rect { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 250px; padding: 24px 22px; }
+.ad-rect .ad-ic { width: 60px; height: 60px; border-radius: 18px; }
+.ad-rect .ad-body b { font-size: 18px; }
+.ad-rect .ad-cta { margin-right: 0; align-self: stretch; text-align: center; padding: 11px 16px; }
+@media (max-width: 760px) {
+  .ad-slot { padding: 14px 16px; gap: 12px; border-radius: 16px; }
+  .ad-banner .ad-ic { width: 42px; height: 42px; border-radius: 13px; }
+  .ad-banner .ad-cta { display: none; }
+  .ad-body b { font-size: 15px; }
+  .ad-rect { min-height: 0; }
+}
+
+/* 导航下方通栏 */
+.ad-bar { position: relative; background: linear-gradient(90deg, #0B0F2A, #151036 45%, #1C0E2E); border-bottom: 1px solid rgba(255,255,255,.06); overflow: hidden; }
+.ad-bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(124,92,255,.18), rgba(255,92,138,.14), rgba(255,184,0,.12)); background-size: 200% 100%; animation: adFlow 12s linear infinite; }
+.ad-bar-in { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; color: #E7E9F5; font-size: 13px; }
+.ad-bar-in:hover { color: #fff; }
+.ad-bar-tag { flex: none; font-size: 10px; font-weight: 800; letter-spacing: .1em; padding: 2px 7px; border-radius: 6px; color: #fff; background: var(--grad); box-shadow: 0 0 16px -2px rgba(166,107,255,.8); }
+.ad-bar-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-bar-txt b { font-weight: 700; color: #fff; }
+.ad-bar-txt span { color: #A9AECB; }
+.ad-bar-cta { flex: none; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); transition: background .25s, border-color .25s; }
+.ad-bar-in:hover .ad-bar-cta { background: var(--grad); border-color: transparent; }
+@keyframes adFlow { from { background-position: 0 0; } to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ad-bar::before { animation: none; } .ad-slot::after { display: none; } }
+@media (max-width: 760px) { .ad-bar-in { min-height: 40px; font-size: 12px; } }
+
+/* 广告投放页 */
+.adv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.adv-card { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.adv-card .mock { border-radius: 14px; background: linear-gradient(180deg, #F6F7FC, #EEF0F8); border: 1px solid #E6E8F2; padding: 12px; }
+.adv-card .mock svg { display: block; width: 100%; height: auto; }
+.adv-card h3 { margin: 0; font-size: 17px; }
+.adv-card p { margin: 0; color: #5B6275; font-size: 14px; line-height: 1.6; }
+.adv-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.adv-meta span { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #F3F0FF; color: #5B3FD6; font-weight: 600; }
+.adv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.adv-cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: 32px; border-radius: 24px; color: #fff; }
+@media (max-width: 1000px) { .adv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .adv-grid, .adv-stats { grid-template-columns: minmax(0, 1fr); } .adv-cta { padding: 22px; } }
+.rank-table-wrap { overflow-x: auto; }
+.rank-table-cont .ant-table-tbody > tr:first-child > td { border-top: 0; }
+
+/* ===== 在投广告（广告主素材） ===== */
+.ad-live { position: relative; display: block; width: 100%; max-width: var(--mw, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #F3F4FA; box-shadow: 0 1px 0 #E6E8F0, 0 14px 30px -24px rgba(30,30,80,.45); transition: transform .25s, box-shadow .25s; }
+.ad-live:hover { transform: translateY(-2px); box-shadow: 0 1px 0 #E6E8F0, 0 22px 40px -24px rgba(90,60,220,.5); }
+.ad-live picture, .ad-live img { display: block; width: 100%; }
+.ad-live img { aspect-ratio: var(--ar); object-fit: cover; height: auto; }
+.ad-live .ad-label { top: 8px; right: 8px; font-size: 10px; letter-spacing: .06em; color: #fff; background: rgba(10,12,30,.55); border: 0; backdrop-filter: blur(4px); }
+.ad-bar-img { padding: 6px 0; }
+.ad-bar-img::before { opacity: .6; }
+.ad-bar-img .ad-live { border-radius: 10px; box-shadow: none; }
+.ad-sponsored { border-style: solid; }
+.ad-ini { font-size: 22px; font-weight: 800; color: #fff; }
+.ad-rect .ad-ini { font-size: 26px; }
+@media (max-width: 760px) {
+  .ad-live { border-radius: 14px; }
+  .ad-live.has-m img { aspect-ratio: var(--ar-m); }
+  .ad-bar-img .ad-live { border-radius: 8px; }
+}
+
+/* ===== 后台 · 广告管理 ===== */
+.ad-slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.ad-slot-cell { border: 1px solid #EEF0F5; border-radius: 12px; padding: 14px; background: #FBFBFD; display: flex; flex-direction: column; gap: 4px; }
+.ad-slot-cell.on { border-color: #B7EB8F; background: linear-gradient(180deg, #F6FFED, #fff); }
+.ad-slot-cell-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ad-slot-cell-m { font-size: 12px; color: #8c8c8c; }
+.ad-slot-cell-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.ad-slot-cell-t { font-size: 12px; color: #3A4152; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ad-thumb { display: block; width: 120px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid #EEF0F5; }
+.ad-thumb-txt { display: flex; align-items: center; justify-content: center; font-size: 12px; color: #7A6FA8; background: linear-gradient(135deg, #F4F0FF, #FFF0F5); }
+.ad-up { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ad-up-pic { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ad-up-pic img { max-width: 100%; max-height: 90px; border-radius: 8px; border: 1px solid #EEF0F5; }
+.ad-up-hint { font-size: 12px; color: #8c8c8c; }
+.ad-prev-wrap { position: sticky; top: 0; background: #F5F6FA; border-radius: 14px; padding: 16px; }
+.ad-prev-title { font-weight: 700; margin-bottom: 10px; }
+.ad-prev { display: flex; flex-direction: column; gap: 8px; }
+.ad-prev-h { font-size: 12px; color: #8c8c8c; margin-top: 4px; }
+.ad-prev-tip { font-size: 12px; color: #8c8c8c; margin-top: 6px; }
+.ad-prev .ad-slot:hover, .ad-prev .ad-live:hover { transform: none; }

@@ -33,7 +33,7 @@ export default function AccountView({ user, favorites, filters, submissions }: {
     ['weeklyDigest', '每周周报', '每周一发送你收藏频道的订阅变化'],
     ['alertThreshold', '里程碑提醒', '收藏的频道跨过 100 万、1000 万等整数关口时提醒'],
     ['alertFilters', '筛选条件新增提醒', '保存的筛选条件有新频道进入时提醒'],
-    ['marketing', '产品动态', '新功能、会员开放等通知']
+    ['marketing', '产品动态', '新功能上线等通知']
   ];
 
   return (
@@ -47,8 +47,6 @@ export default function AccountView({ user, favorites, filters, submissions }: {
               {user.email} · {t('注册于 {date}', { date: fmtDate(user.createdAt) })}
             </div>
           </div>
-          <Tag color={user.plan === 'free' ? 'default' : 'blue'}>{user.plan === 'free' ? t('免费用户') : t('会员用户')}</Tag>
-          <Link href="/pricing"><Button>{t('了解会员')}</Button></Link>
         </div>
       </Card>
       <Card className="rise" style={{ borderRadius: 18 }} styles={{ body: { paddingTop: 8 } }}>

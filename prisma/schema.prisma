@@ -132,6 +132,7 @@ model Channel {
   @@index([status])
   @@index([handle])
   @@index([isChinese, status])
+  // 另有列表排序用的部分索引（DESC NULLS LAST），见 migrations/20261219000000_list_sort_indexes
 }
 
 model ChannelSnapshot {
@@ -270,4 +271,38 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([entity, entityId])
+}
+
+// 广告：slot 为固定广告位编号（见 src/lib/ads.ts 的 AD_SLOTS）
+model Ad {
+  id            String    @id @default(cuid())
+  slot          String
+  advertiser    String?
+  title         String
+  subtitle      String?
+  cta           String?
+  linkUrl       String
+  imageId       String?
+  mobileImageId String?
+  lang          String    @default("all") // all | zh | en
+  weight        Int       @default(1)
+  enabled       Boolean   @default(true)
+  startAt       DateTime  @default(now())
+  endAt         DateTime?
+  impressions   Int       @default(0)
+  clicks        Int       @default(0)
+  note          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([slot, enabled])
+}
+
+// 广告图片直接存数据库（单张 ≤ 1.5MB），省去额外的文件存储
+model AdImage {
+  id        String   @id @default(cuid())
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }

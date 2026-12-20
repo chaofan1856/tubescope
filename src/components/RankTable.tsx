@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { App, Button, Table, Tag, Tooltip } from 'antd';
 import { StarFilled, StarOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -65,12 +65,23 @@ export default function RankTable({
   loggedIn?: boolean;
   mode?: 'full' | 'compact' | 'ai';
 }) {
-  const fav = new Set(favorites);
   const t = useT();
   const lang = t.lang;
+  // 挂载后只渲染当前屏幕对应的一种（手机卡片或桌面表格），1,000 条时 DOM 减半；服务端两种都输出，由 CSS 切换
+  const [vp, setVp] = useState<'both' | 'm' | 'd'>('both');
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const f = () => setVp(mq.matches ? 'm' : 'd');
+    f();
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
   const country = (r: RankRow) => countryLabel(r.countryCode, r.country?.name, lang);
-  const cols: ColumnsType<RankRow> = [
-    { title: '#', key: 'rank', width: 64, render: (_v, _r, i) => <RankBadge n={startRank + i} /> },
+  // 列定义按「本段起始名次」生成；表格按 100 行分段渲染，每段 memo，滚动加载时只渲染新增的一段
+  const makeCols = useMemo(() => {
+  const fav = new Set(favorites);
+  return (start: number): ColumnsType<RankRow> => [
+    { title: '#', key: 'rank', width: 64, render: (_v, _r, i) => <RankBadge n={start + i} /> },
     {
       title: t('频道'),
       key: 'title',
@@ -85,7 +96,7 @@ export default function RankTable({
       )
     },
     ...(mode === 'ai'
-      ? [{ title: t('AI 子类'), key: 'aiSub', render: (_v: unknown, r: RankRow) => (r.aiSubcategory ? <Tag color="blue">{t(r.aiSubcategory)}</Tag> : '—') }]
+      ? [{ title: t('AI 子类'), key: 'aiSub', width: 130, render: (_v: unknown, r: RankRow) => (r.aiSubcategory ? <Tag color="blue">{t(r.aiSubcategory)}</Tag> : '—') }]
       : []),
     { title: t('国家'), key: 'country', width: 100, render: (_v, r) => (r.countryCode ? country(r) : <span className="mute">{t('未知')}</span>) },
     ...(mode !== 'ai' ? [{ title: t('分类'), key: 'cat', width: 110, render: (_v: unknown, r: RankRow) => (r.category ? <Tag>{categoryLabel(r.category, lang)}</Tag> : '—') }] : []),
@@ -128,50 +139,74 @@ export default function RankTable({
       : []),
     ...(mode !== 'compact' ? [{ title: '', key: 'fav', width: 56, render: (_v: unknown, r: RankRow) => <FavoriteButton channelId={r.id} initial={fav.has(r.id)} loggedIn={loggedIn} /> }] : [])
   ];
-  // 移动端卡片列表：排名 / 头像 / 名称与国家分类 / 订阅与周增长
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, lang, loggedIn, favorites]);
   const mobile = (
     <div className="m-list only-m">
-      {rows.map((r, i) => {
-        const ctry = r.countryCode ? country(r) : t('未知国家');
-        const meta = mode === 'ai' ? [r.aiSubcategory ? t(r.aiSubcategory) : null, ctry] : [ctry, categoryLabel(r.category, lang)];
-        return (
-          <Link key={r.id} href={`/channel/${r.id}`} className="m-row">
-            <RankBadge n={startRank + i} />
-            <ChannelAvatar title={r.title} src={r.thumbnailUrl} />
-            <span style={{ minWidth: 0 }}>
-              <span className="t">{r.title}</span>
-              <span className="s">{meta.filter(Boolean).join(" · ")}</span>
-            </span>
-            <span className="v">
-              <b>{r.hiddenSubscriberCount ? <span className="mute">{t('已隐藏')}</span> : fmtCount(r.subscriberCount, lang)}</b>
-              {r.weeklySubGrowth === null ? (
-                <small className="mute">—</small>
-              ) : (
-                <small className={r.weeklySubGrowth >= 0 ? 'up' : 'dn'}>
-                  {fmtGrowth(r.weeklySubGrowth, lang)}
-                  {r.weeklyGrowthRate !== null ? ` · ${fmtPct(r.weeklyGrowthRate)}` : ''}
-                </small>
-              )}
-            </span>
-          </Link>
-        );
-      })}
+      {rows.map((r, i) => (
+        <MobileRow key={r.id} r={r} n={startRank + i} mode={mode} />
+      ))}
       {!rows.length && <div className="m-empty">{t('没有符合条件的频道，试试放宽筛选条件')}</div>}
     </div>
   );
 
   return (
     <>
-    {mobile}
-    <Table<RankRow>
-      className="rank-table only-d"
-      rowKey="id"
-      columns={cols}
-      dataSource={rows}
-      pagination={false}
-      scroll={{ x: mode === 'compact' ? 720 : 1000 }}
-      locale={{ emptyText: t('没有符合条件的频道，试试放宽筛选条件') }}
-    />
+    {vp !== 'd' && mobile}
+    {vp !== 'm' && (
+      <div className="rank-table-wrap only-d">
+        <div style={{ minWidth: mode === 'compact' ? 900 : 1180 }}>
+          {(rows.length ? chunks(rows) : [[]]).map((part, k) => (
+            <ChunkTable key={k} rows={part} start={startRank + k * CHUNK} first={k === 0} makeCols={makeCols} empty={t('没有符合条件的频道，试试放宽筛选条件')} />
+          ))}
+        </div>
+      </div>
+    )}
     </>
   );
 }
+
+const CHUNK = 100;
+function chunks<T>(a: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < a.length; i += CHUNK) out.push(a.slice(i, i + CHUNK));
+  return out;
+}
+
+// 表格分段：只有第一段显示表头；固定列宽布局保证各段列对齐。内容没变的段跳过重渲染
+const ChunkTable = memo(
+  function ChunkTable({ rows, start, first, makeCols, empty }: { rows: RankRow[]; start: number; first: boolean; makeCols: (start: number) => ColumnsType<RankRow>; empty: string }) {
+    const cols = useMemo(() => makeCols(start), [makeCols, start]);
+    return <Table<RankRow> className={`rank-table${first ? '' : ' rank-table-cont'}`} rowKey="id" columns={cols} dataSource={rows} pagination={false} showHeader={first} tableLayout="fixed" locale={{ emptyText: empty }} />;
+  },
+  (a, b) => a.start === b.start && a.first === b.first && a.makeCols === b.makeCols && a.rows.length === b.rows.length && a.rows[0]?.id === b.rows[0]?.id && a.rows[a.rows.length - 1]?.id === b.rows[b.rows.length - 1]?.id
+);
+
+// 移动端卡片行：排名 / 头像 / 名称与国家分类 / 订阅与周增长。memo 后滚动加载只渲染新增的行
+const MobileRow = memo(function MobileRow({ r, n, mode }: { r: RankRow; n: number; mode: 'full' | 'compact' | 'ai' }) {
+  const t = useT();
+  const lang = t.lang;
+  const ctry = r.countryCode ? countryLabel(r.countryCode, r.country?.name, lang) : t('未知国家');
+  const meta = mode === 'ai' ? [r.aiSubcategory ? t(r.aiSubcategory) : null, ctry] : [ctry, categoryLabel(r.category, lang)];
+  return (
+    <Link href={`/channel/${r.id}`} className="m-row">
+      <RankBadge n={n} />
+      <ChannelAvatar title={r.title} src={r.thumbnailUrl} />
+      <span style={{ minWidth: 0 }}>
+        <span className="t">{r.title}</span>
+        <span className="s">{meta.filter(Boolean).join(' · ')}</span>
+      </span>
+      <span className="v">
+        <b>{r.hiddenSubscriberCount ? <span className="mute">{t('已隐藏')}</span> : fmtCount(r.subscriberCount, lang)}</b>
+        {r.weeklySubGrowth === null ? (
+          <small className="mute">—</small>
+        ) : (
+          <small className={r.weeklySubGrowth >= 0 ? 'up' : 'dn'}>
+            {fmtGrowth(r.weeklySubGrowth, lang)}
+            {r.weeklyGrowthRate !== null ? ` · ${fmtPct(r.weeklyGrowthRate)}` : ''}
+          </small>
+        )}
+      </span>
+    </Link>
+  );
+});

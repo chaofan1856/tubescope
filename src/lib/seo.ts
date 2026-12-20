@@ -11,7 +11,7 @@ export const PAGE_TYPES: { key: string; name: string; vars: string[] }[] = [
   { key: 'chinese', name: '中文博主专题', vars: ['siteName', 'week'] },
   { key: 'distribution', name: '数据分布', vars: ['siteName'] },
   { key: 'search', name: '搜索结果', vars: ['siteName', 'q'] },
-  { key: 'pricing', name: '会员方案', vars: ['siteName'] },
+  { key: 'advertise', name: '广告投放', vars: ['siteName'] },
   { key: 'top', name: '长尾榜单页', vars: ['siteName', 'place', 'topic', 'week', 'n', 'subs'] },
   { key: 'topIndex', name: '榜单大全', vars: ['siteName'] }
 ];
@@ -24,7 +24,7 @@ export const SEO_TEMPLATE_DEFAULTS: Record<string, { title: string; description:
   chinese: { title: '中文 YouTube 博主排行榜（{week}）- {siteName}', description: '订阅 5 万以上的中文 YouTube 博主排名，按中国大陆、台湾、香港、马来西亚、新加坡等地区查看，每周更新。' },
   distribution: { title: 'YouTube 博主数据分布 - {siteName}', description: '全球 YouTube 频道按订阅层级、国家、分类的分布情况。' },
   search: { title: '搜索「{q}」- {siteName}', description: '在 {siteName} 中搜索 YouTube 频道。', noindex: true },
-  pricing: { title: '会员方案 - {siteName}', description: '免费浏览全部榜单，会员解锁导出、完整历史与无广告浏览。' },
+  advertise: { title: '广告投放 - {siteName}', description: '在 {siteName} 投放广告：导航下方通栏、频道详情页、专题榜赞助等广告位，触达关注 YouTube 博主数据的运营、品牌与创作者。' },
   top: { title: '{place}{topic} YouTube 博主排行榜 Top 100（{week}）- {siteName}', description: '{place}{topic}订阅最多的 YouTube 频道排名：共收录 {n} 个订阅 5 万以上的频道，合计订阅 {subs}。每周一更新订阅数与增长。' },
   topIndex: { title: 'YouTube 博主榜单大全：按国家、分类、语言 - {siteName}', description: '按国家、分类、语言以及国家 × 分类组合浏览 YouTube 博主排行榜，每周更新。' }
 };
@@ -38,7 +38,7 @@ export const SEO_TEMPLATE_DEFAULTS_EN: Record<string, { title: string; descripti
   chinese: { title: 'Top Chinese-language YouTube Creators ({week}) - {siteName}', description: 'Rankings of Chinese-language YouTube creators with 50K+ subscribers, by region: mainland China, Taiwan, Hong Kong, Malaysia, Singapore and more. Updated weekly.' },
   distribution: { title: 'YouTube Creator Distribution Stats - {siteName}', description: 'How YouTube channels worldwide are distributed by subscriber tier, country and category.' },
   search: { title: 'Search "{q}" - {siteName}', description: 'Search YouTube channels on {siteName}.', noindex: true },
-  pricing: { title: 'Pricing - {siteName}', description: 'Browse every ranking for free. Members unlock exports, full history and ad-free browsing.' },
+  advertise: { title: 'Advertise - {siteName}', description: 'Advertise on {siteName}: below-nav banner, channel page slots and topic sponsorships, reaching marketers, brands and creators who follow YouTube creator data.' },
   top: { title: 'Top 100 {topic} YouTube Channels{place} ({week}) - {siteName}', description: 'The most-subscribed {topic} YouTube channels{place}: {n} channels with 50K+ subscribers tracked, {subs} subscribers combined. Subscriber counts and growth updated every Monday.' },
   topIndex: { title: 'All YouTube Channel Rankings by Country, Category & Language - {siteName}', description: 'Browse YouTube channel rankings by country, category, language and country × category. Updated weekly.' }
 };

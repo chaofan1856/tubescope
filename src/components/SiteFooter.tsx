@@ -27,13 +27,12 @@ export default function SiteFooter() {
           <b>{t('账户')}</b>
           <Link href="/auth">{t('登录 / 注册')}</Link>
           <Link href="/account">{t('个人中心')}</Link>
-          <Link href="/pricing">{t('会员方案')}</Link>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <b>{t('合作')}</b>
           <Link href="/submit">{t('提交收录')}</Link>
           <Link href="/submit?type=CLAIM">{t('认领频道')}</Link>
-          <Link href="/pricing#ads">{t('广告投放')}</Link>
+          <Link href="/advertise">{t('广告投放')}</Link>
         </div>
       </div>
       <div className="wrap" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, paddingTop: 18, paddingBottom: 24, borderTop: '1px solid #262B3D', fontSize: 12, color: '#9AA1B4' }}>

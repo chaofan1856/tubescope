@@ -7,12 +7,14 @@ import { getSession } from '@/lib/session';
 import { latestWeekLabel } from '@/lib/lists';
 import { fmtCount, fmtGrowth } from '@/lib/format';
 import { rankQueryToSearch } from '@/lib/rank';
+import { MAX_ROWS } from '@/lib/constants';
 import { jsonForScript } from '@/lib/safe';
 import { getT } from '@/lib/i18n/server';
-import { parseTopSeg, resolveSpec, topLabels, topPageData, topPath, topWhere, Resolved, TOP_INDEX_MIN, TOP_SIZE } from '@/lib/top';
+import { parseTopSeg, resolveSpec, topLabels, topPageData, topPath, topWhere, Resolved, TOP_INDEX_MIN } from '@/lib/top';
 import PageHead from '@/components/PageHead';
 import RankTable from '@/components/RankTable';
-import { AdSlot } from '@/components/Bits';
+import RankList from '@/components/RankList';
+import AdSpot from '@/components/Ad';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,7 +109,8 @@ export default async function TopPage({ params }: Props) {
   if (r.country && r.category) crumbs.push({ name: L.country, href: topPath({ country: r.country.code }) });
   crumbs.push({ name: h1, href: topPath(r.spec) });
 
-  const rankHref = '/rank?' + rankQueryToSearch({ country: r.country ? [r.country.code] : [], cat: r.category?.slug, lang: r.language || '' });
+  const qs = rankQueryToSearch({ country: r.country ? [r.country.code] : [], cat: r.category?.slug, lang: r.language || '' });
+  const rankHref = '/rank?' + qs;
   const base = seo.siteUrl.replace(/\/$/, '');
   const jsonLd = seo.jsonLd
     ? [
@@ -157,17 +160,17 @@ export default async function TopPage({ params }: Props) {
         <section className="card rise" style={{ overflow: 'hidden' }}>
           <div className="panel-h" style={{ padding: '20px 24px 14px', flexWrap: 'wrap' }}>
             <div>
-              <h2 className="h2">{t('订阅数 Top {n}', { n: Math.min(TOP_SIZE, s.n) })}</h2>
+              <h2 className="h2">{t('订阅数 Top {n}', { n: num(Math.min(MAX_ROWS, s.n)) })}</h2>
               <p className="sub">{t('{week} · 按订阅数排序', { week: week.label })}</p>
             </div>
             <Link href={rankHref} className="btn-line" style={{ fontSize: 13 }}>
               {t('在排行榜中筛选全部 {n} 个 →', { n: num(s.n) })}
             </Link>
           </div>
-          <RankTable rows={rows} favorites={favs} loggedIn={!!session} />
+          <RankList key={qs} initial={rows} total={s.n} query={qs} favorites={favs} loggedIn={!!session} />
         </section>
 
-        <AdSlot name={t('榜单页广告')} size="1200×90" lang={lang} />
+        <AdSpot slot="top_banner" lang={lang} />
 
         {growth.length > 0 && (
           <section className="card rise" style={{ overflow: 'hidden' }}>

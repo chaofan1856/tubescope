@@ -1,18 +1,16 @@
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
-import { parseRankQuery, queryRank } from '@/lib/rank';
-import { lastPageUrl } from '@/lib/rank';
+import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
 import { categoryOptions, countryOptions, latestWeekLabel } from '@/lib/lists';
 import { getSession } from '@/lib/session';
-import { PAGE_SIZE, MAX_PAGES } from '@/lib/constants';
+import { MAX_ROWS } from '@/lib/constants';
 import RankFilters from '@/components/RankFilters';
-import RankTable, { RankRow } from '@/components/RankTable';
+import { RankRow } from '@/components/RankTable';
+import RankList from '@/components/RankList';
 import SortBar from '@/components/SortBar';
-import Pager from '@/components/Pager';
-import { AdSlot } from '@/components/Bits';
+import AdSpot from '@/components/Ad';
 import PageHead from '@/components/PageHead';
 import { getT } from '@/lib/i18n/server';
 import { categoryLabel, countryLabel } from '@/lib/i18n';
@@ -34,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const week = await latestWeekLabel();
   const meta = await pageMeta('rank', { country, category, week: week.label }, '/rank' + (q.cat ? `?cat=${q.cat}` : q.country.length === 1 ? `?country=${q.country[0]}` : ''));
   // 带复杂筛选、翻页、排序的组合页不收录，避免重复内容
-  const complex = q.page > 1 || q.sort !== 'subs' || q.country.length > 1 || (q.country.length && q.cat) || q.min !== undefined || q.rate !== undefined || q.q;
+  const complex = q.sort !== 'subs' || q.country.length > 1 || (q.country.length && q.cat) || q.min !== undefined || q.rate !== undefined || q.q;
   return complex ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
@@ -42,11 +40,10 @@ export default async function RankPage({ searchParams }: Props) {
   const t = getT();
   const { q, country, category } = await names(searchParams);
   const [session, countries, categories, week, result] = await Promise.all([getSession(), countryOptions(), categoryOptions(), latestWeekLabel(), queryRank(q)]);
-  const over = lastPageUrl('/rank', searchParams as Record<string, string | string[] | undefined>, q.page, result.total);
-  if (over) redirect(over);
   const favs = session ? (await db.favorite.findMany({ where: { userId: session.uid }, select: { channelId: true } })).map((f) => f.channelId) : [];
   const rows = plain(result.rows) as RankRow[];
-  const shown = Math.min(result.total, MAX_PAGES * PAGE_SIZE);
+  const shown = Math.min(result.total, MAX_ROWS);
+  const qs = rankQueryToSearch(q);
   const num = (n: number) => n.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN');
   const title = (t.lang === 'en' ? ['Top', country, category, 'YouTube Channels'].filter(Boolean).join(' ') : `${country}${category}YouTube 频道排行榜`);
 
@@ -72,20 +69,14 @@ export default async function RankPage({ searchParams }: Props) {
       <RankFilters initial={q} countries={countries} categories={categories} loggedIn={!!session} />
       </div>
 
-      <AdSlot name={t('排行榜通栏广告')} size="1200×90" lang={t.lang} />
+      <AdSpot slot="rank_banner" lang={t.lang} />
 
       <section className="card rise" style={{ overflow: 'hidden', animationDelay: '.1s' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid #EEF0F4' }}>
-          <span className="mute" style={{ fontSize: 13 }}>
-            {t('第 {a}–{b} 名', { a: num((q.page - 1) * PAGE_SIZE + 1), b: num(Math.min(q.page * PAGE_SIZE, shown)) })}
-          </span>
-          <SortBar sort={q.sort} />
+          <span className="mute" style={{ fontSize: 13 }}>{t('{week} · 共 {n} 个', { week: week.label, n: num(result.total) })}</span>
+          <SortBar sort={q.sort} exportQuery={qs} loggedIn={!!session} />
         </div>
-        <RankTable rows={rows} startRank={(q.page - 1) * PAGE_SIZE + 1} favorites={favs} loggedIn={!!session} />
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderTop: '1px solid #EEF0F4' }}>
-          <span className="mute" style={{ fontSize: 13 }}>{t('列表最多展示前 1,000 条，缩小筛选范围可以看到更多频道')}</span>
-          <Pager total={result.total} page={q.page} />
-        </div>
+        <RankList key={qs} initial={rows} total={result.total} query={qs} favorites={favs} loggedIn={!!session} />
       </section>
     </main>
     </>

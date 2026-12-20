@@ -4,6 +4,7 @@ import SiteFooter from '@/components/SiteFooter';
 import MobileTabBar from '@/components/MobileTabBar';
 import { getSession } from '@/lib/session';
 import { getLang } from '@/lib/i18n/server';
+import AdSpot from '@/components/Ad';
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
@@ -11,6 +12,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <Providers lang={lang}>
       <SiteHeader user={s ? { email: s.email, role: s.role, name: s.name } : null} />
+      <AdSpot slot="nav_bar" lang={lang} />
       {children}
       <SiteFooter />
       <MobileTabBar loggedIn={!!s} />

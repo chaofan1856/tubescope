@@ -1,19 +1,18 @@
-import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
-import { lastPageUrl, parseRankQuery, queryRank } from '@/lib/rank';
+import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
 import { latestWeekLabel } from '@/lib/lists';
 import { getSession } from '@/lib/session';
-import { CHINESE_REGIONS, PAGE_SIZE } from '@/lib/constants';
+import { CHINESE_REGIONS } from '@/lib/constants';
 import { getT } from '@/lib/i18n/server';
-import RankTable, { RankRow } from '@/components/RankTable';
+import { RankRow } from '@/components/RankTable';
+import RankList from '@/components/RankList';
 import SortBar from '@/components/SortBar';
-import Pager from '@/components/Pager';
 import ParamTabs from '@/components/ParamTabs';
 import TopicSwitch from '@/components/TopicSwitch';
 import CountUp from '@/components/CountUp';
-import { AdSlot } from '@/components/Bits';
+import AdSpot from '@/components/Ad';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,8 +38,7 @@ export default async function ChinesePage({ searchParams }: Props) {
     db.channel.groupBy({ by: ['countryCode'], where: base, _count: true }),
     db.channel.count({ where: base })
   ]);
-  const over = lastPageUrl('/chinese', searchParams, q.page, result.total);
-  if (over) redirect(over);
+  const qs = rankQueryToSearch(q);
   const favs = session ? (await db.favorite.findMany({ where: { userId: session.uid }, select: { channelId: true } })).map((f) => f.channelId) : [];
   const counts: Record<string, number> = { other: 0 };
   for (const g of byCountry) {
@@ -74,16 +72,13 @@ export default async function ChinesePage({ searchParams }: Props) {
       </section>
       <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 24 }}>
         <ParamTabs param="region" value={q.region} options={CHINESE_REGIONS.map((r) => ({ value: r, label: REGION_LABEL[r] }))} counts={counts} />
-        <AdSlot name={t('中文博主赞助位')} size="1200×90" lang={t.lang} />
+        <AdSpot slot="chinese_banner" lang={t.lang} />
         <section className="card rise" style={{ overflow: 'hidden' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid #EEF0F4' }}>
             <span className="mute" style={{ fontSize: 13 }}>{t('{week} · 共 {n} 个', { week: week.label, n: num(result.total) })}</span>
-            <SortBar sort={q.sort} exportable={false} />
+            <SortBar sort={q.sort} exportQuery={qs} loggedIn={!!session} />
           </div>
-          <RankTable rows={plain(result.rows) as RankRow[]} startRank={(q.page - 1) * PAGE_SIZE + 1} favorites={favs} loggedIn={!!session} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 20px', borderTop: '1px solid #EEF0F4' }}>
-            <Pager total={result.total} page={q.page} />
-          </div>
+          <RankList key={qs} initial={plain(result.rows) as RankRow[]} total={result.total} query={qs} favorites={favs} loggedIn={!!session} />
         </section>
       </main>
     </>

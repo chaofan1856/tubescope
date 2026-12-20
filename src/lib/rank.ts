@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { db } from './db';
-import { CHINESE_REGIONS, MAX_PAGES, PAGE_SIZE, SUB_RANGES } from './constants';
+import { CHINESE_REGIONS, MAX_ROWS, PAGE_SIZE, SUB_RANGES } from './constants';
 import { weekStart } from './week';
 
 export type RankQuery = {
@@ -20,7 +20,6 @@ export type RankQuery = {
   region: string; // 中文博主地区：CN TW HK MY SG other
   q: string;
   sort: string;
-  page: number;
 };
 
 type SP = Record<string, string | string[] | undefined>;
@@ -54,7 +53,6 @@ export function parseRankQuery(sp: SP, extra: Partial<RankQuery> = {}): RankQuer
     region: one(sp.region) || '',
     q: (one(sp.q) || '').trim(),
     sort: one(sp.sort) || 'subs',
-    page: Math.min(MAX_PAGES, Math.max(1, Math.floor(num(sp.page) || 1))),
     ...extra
   };
 }
@@ -142,14 +140,19 @@ export const listSelect = {
   aiShare: true
 } satisfies Prisma.ChannelSelect;
 
-export async function queryRank(q: RankQuery) {
+/**
+ * 列表查询：offset 从 0 开始，每次最多 PAGE_SIZE 条，总共不超过 MAX_ROWS。
+ * count=false 时不做 count（滚动加载的后续批次用不到总数）。
+ */
+export async function queryRank(q: RankQuery, opts: { offset?: number; take?: number; count?: boolean } = {}) {
+  const offset = Math.max(0, Math.min(MAX_ROWS, Math.floor(opts.offset ?? 0)));
+  const take = Math.max(0, Math.min(opts.take ?? PAGE_SIZE, PAGE_SIZE, MAX_ROWS - offset));
   const where = await buildWhere(q);
   const [rows, total] = await Promise.all([
-    db.channel.findMany({ where, orderBy: orderBy(q.sort), skip: (q.page - 1) * PAGE_SIZE, take: PAGE_SIZE, select: listSelect }),
-    db.channel.count({ where })
+    take ? db.channel.findMany({ where, orderBy: orderBy(q.sort), skip: offset, take, select: listSelect }) : Promise.resolve([]),
+    opts.count === false ? Promise.resolve(-1) : db.channel.count({ where })
   ]);
-  const ids = rows.map((r) => r.id);
-  const trends = await trendsFor(ids);
+  const trends = await trendsFor(rows.map((r) => r.id));
   return { rows: rows.map((r) => ({ ...r, trend: trends[r.id] || [] })), total };
 }
 
@@ -185,18 +188,7 @@ export function rankQueryToSearch(q: Partial<RankQuery>) {
   if (q.chinese) p.set('chinese', '1');
   if (q.region) p.set('region', q.region);
   if (q.q) p.set('q', q.q);
+  if (q.ai) p.set('ai', '1');
   if (q.sort && q.sort !== 'subs') p.set('sort', q.sort);
-  if (q.page && q.page > 1) p.set('page', String(q.page));
   return p.toString();
-}
-
-/** 页码超过最后一页时跳到最后一页（避免出现「第 201–30 名」） */
-export function lastPageUrl(path: string, sp: Record<string, string | string[] | undefined>, page: number, total: number): string | null {
-  const last = Math.max(1, Math.ceil(Math.min(total, MAX_PAGES * PAGE_SIZE) / PAGE_SIZE));
-  if (page <= last) return null;
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (k !== 'page' && v !== undefined) p.set(k, Array.isArray(v) ? v.join(',') : v);
-  if (last > 1) p.set('page', String(last));
-  const qs = p.toString();
-  return qs ? `${path}?${qs}` : path;
 }

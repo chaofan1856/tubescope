@@ -44,15 +44,56 @@ export function Sparkline({ data, width = 96, height = 28, color = '#12A150', la
   );
 }
 
-export function AdSlot({ name, size, style, lang = 'zh' }: { name: string; size?: string; style?: React.CSSProperties; lang?: Lang }) {
+export const MegaIcon = ({ size = 22 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+    <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+  </svg>
+);
+
+/**
+ * 广告位（招商中占位）。点击进入广告投放页。
+ * variant：banner 横幅通栏（默认）；card 首页卡片位；rect 侧栏 300×250。
+ */
+export function AdSlot({ name, size, style, lang = 'zh', variant = 'banner' }: { name: string; size?: string; style?: React.CSSProperties; lang?: Lang; variant?: 'banner' | 'card' | 'rect' }) {
+  const tr = (k: string) => translate(lang, k);
   return (
-    <a href="/pricing#ads" className="ad-slot" style={style}>
-      <span className="ad-label">{translate(lang, '广告')}</span>
-      <span style={{ width: 48, height: 48, borderRadius: 14, background: '#E6E9F0', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#5B6275', flex: 'none' }}>AD</span>
-      <span>
-        <b style={{ display: 'block', color: '#0E1222' }}>{name}</b>
-        <span style={{ fontSize: 13 }}>{size ? `${size} · ` : ''}{translate(lang, '广告位招商中，按周售卖')}</span>
+    <a href="/advertise" className={`ad-slot ad-${variant}`} style={style} aria-label={`${tr('广告')} · ${name}`}>
+      <span className="ad-label">{tr('广告')}</span>
+      <span className="ad-ic">
+        <MegaIcon size={variant === 'rect' ? 28 : 22} />
+      </span>
+      <span className="ad-body">
+        <span className="ad-eyebrow">{tr('广告位招商中')}</span>
+        <b>{name}</b>
+        <small>
+          {size ? `${size} · ` : ''}
+          {tr('按周售卖，排名不受广告影响')}
+        </small>
+      </span>
+      <span className="ad-cta">
+        {tr('预订广告位')} <span aria-hidden="true">→</span>
       </span>
     </a>
+  );
+}
+
+/** 导航菜单下方的全站通栏广告位 */
+export function AdBar({ lang = 'zh' }: { lang?: Lang }) {
+  const tr = (k: string) => translate(lang, k);
+  return (
+    <div className="ad-bar" role="complementary" aria-label={tr('广告')}>
+      <a href="/advertise" className="wrap ad-bar-in">
+        <span className="ad-bar-tag">AD</span>
+        <span className="ad-bar-txt">
+          <b>{tr('在 TubeScope 推广你的频道或品牌')}</b>
+          <span className="only-d"> · {tr('导航下方通栏，全站每个页面可见')}</span>
+        </span>
+        <span className="ad-bar-cta">
+          {tr('了解投放')} <span aria-hidden="true">→</span>
+        </span>
+      </a>
+    </div>
   );
 }

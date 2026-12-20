@@ -2,7 +2,8 @@ export const dynamic = 'force-dynamic';
 import { db } from '@/lib/db';
 import { buildWhere, orderBy, parseRankQuery } from '@/lib/rank';
 import { getSession } from '@/lib/session';
-import { MAX_PAGES, PAGE_SIZE } from '@/lib/constants';
+import { MAX_ROWS } from '@/lib/constants';
+import { hit } from '@/lib/ratelimit';
 
 function csvCell(v: unknown) {
   let s = v === null || v === undefined ? '' : String(v);
@@ -11,18 +12,17 @@ function csvCell(v: unknown) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-// 导出当前筛选结果，会员和管理员可用，最多 1,000 条
+// 导出当前筛选结果：登录用户免费使用，最多 1,000 条；每人每分钟最多 10 次
 export async function GET(req: Request) {
   const s = await getSession();
   if (!s) return Response.json({ error: '请先登录' }, { status: 401 });
-  const user = await db.user.findUnique({ where: { id: s.uid } });
-  if (user?.plan === 'free' && s.role !== 'ADMIN') return Response.json({ error: '导出为会员功能' }, { status: 403 });
+  if (!hit(`export:${s.uid}`, 10, 60_000)) return Response.json({ error: '导出太频繁，请稍后再试' }, { status: 429 });
   const sp = Object.fromEntries(new URL(req.url).searchParams.entries());
   const q = parseRankQuery(sp);
   const rows = await db.channel.findMany({
     where: await buildWhere(q),
     orderBy: orderBy(q.sort),
-    take: MAX_PAGES * PAGE_SIZE,
+    take: MAX_ROWS,
     include: { country: true, category: true }
   });
   const head = ['排名', '频道', 'handle', 'YouTube ID', '国家', '分类', '订阅数', '周增长', '周增长率', '4周增长', '总播放', '视频数'];

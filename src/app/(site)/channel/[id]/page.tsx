@@ -10,7 +10,8 @@ import { getSession } from '@/lib/session';
 import TrendChart from '@/components/TrendChart';
 import ChannelActions from '@/components/ChannelActions';
 import RankTable, { RankRow } from '@/components/RankTable';
-import { AdSlot, ChannelAvatar } from '@/components/Bits';
+import { ChannelAvatar } from '@/components/Bits';
+import AdSpot from '@/components/Ad';
 import { getT } from '@/lib/i18n/server';
 import { categoryLabel, countryLabel } from '@/lib/i18n';
 
@@ -122,6 +123,8 @@ export default async function ChannelPage({ params }: Props) {
         <ChannelActions id={c.id} youtubeId={c.youtubeId} handle={c.handle} favorite={fav} loggedIn={!!session} claimed={!!c.claimedById} mine={!!session && c.claimedById === session.uid} />
       </section>
 
+      <AdSpot slot="channel_top" lang={lang} />
+
       <section className="card rise grid-4" style={{ gap: 0, animationDelay: '.08s' }}>
         {stat(t('订阅数'), c.hiddenSubscriberCount ? t('已隐藏') : fmtCount(c.subscriberCount, lang), c.weeklySubGrowth !== null ? <span className={Number(c.weeklySubGrowth) >= 0 ? 'up' : 'dn'}>{t('本周 {n}（{pct}）', { n: fmtGrowth(c.weeklySubGrowth, lang), pct: fmtPct(c.weeklyGrowthRate) })}</span> : <span className="mute">{t('周增长待下次周更')}</span>)}
         {stat(t('总播放'), fmtCount(c.viewCount, lang), c.weeklyViewGrowth !== null ? <span className="mute">{t('本周 {n}', { n: fmtGrowth(c.weeklyViewGrowth, lang) })}</span> : null)}
@@ -149,7 +152,7 @@ export default async function ChannelPage({ params }: Props) {
               {c.source !== 'api' && ` ${t('部分字段由人工维护。')}`}
             </p>
           </section>
-          <AdSlot name={t('详情页侧栏广告')} size="300×250" lang={lang} />
+          <AdSpot slot="channel_side" lang={lang} />
         </aside>
       </div>
 
@@ -162,6 +165,7 @@ export default async function ChannelPage({ params }: Props) {
           <RankTable rows={similar} mode="compact" />
         </section>
       )}
+      <AdSpot slot="channel_bottom" lang={lang} />
       <style>{`@media (max-width: 900px) { .ch-grid { grid-template-columns: minmax(0,1fr) !important; } }`}</style>
     </main>
   );

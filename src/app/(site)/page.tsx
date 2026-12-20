@@ -6,7 +6,8 @@ import { latestWeekLabel, newMillion, topList } from '@/lib/lists';
 import HomeHeroSearch from '@/components/HomeHeroSearch';
 import HomeTabs from '@/components/HomeTabs';
 import CountUp from '@/components/CountUp';
-import { AdSlot, ChannelAvatar, RankBadge } from '@/components/Bits';
+import { ChannelAvatar, RankBadge } from '@/components/Bits';
+import AdSpot from '@/components/Ad';
 import { getT } from '@/lib/i18n/server';
 import { categoryLabel, countryLabel } from '@/lib/i18n';
 
@@ -151,9 +152,9 @@ export default async function Home() {
 
       <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 64, paddingTop: 48 }}>
         <aside className="grid-3" aria-label={t('广告')}>
-          <AdSlot name={t('首页推荐位 {n}', { n: 1 })} lang={t.lang} />
-          <AdSlot name={t('首页推荐位 {n}', { n: 2 })} lang={t.lang} />
-          <Link href="/pricing#ads" className="lift hero" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 4, padding: '18px 20px', borderRadius: 18, color: '#fff' }}>
+          <AdSpot slot="home_1" lang={t.lang} />
+          <AdSpot slot="home_2" lang={t.lang} />
+          <Link href="/advertise" className="lift hero" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 4, padding: '18px 20px', borderRadius: 18, color: '#fff' }}>
             <b style={{ fontSize: 16 }}>{t('在这里推广你的频道')}</b>
             <span style={{ fontSize: 13, color: '#C5CAD8' }}>{t('首页推荐位 · 按周售卖')} <span className="arrow">→</span></span>
           </Link>
@@ -217,7 +218,7 @@ export default async function Home() {
           {[
             ['每周一采集', '用 YouTube Data API 拉取全部收录频道的订阅、播放、视频数，免费配额内完成'],
             ['计算增长', '与上周快照对比，得出周增长、4 周增长和排名；新跨过 5 万的频道自动入库'],
-            ['发布榜单', '按国家、分类、订阅层级生成榜单，列表最多展示前 1,000 条，会员可导出']
+            ['发布榜单', '按国家、分类、订阅层级生成榜单，列表一次最多展示 1,000 条，免费导出']
           ].map(([title, d], i) => (
             <div key={title} style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 10, borderLeft: i ? '1px solid #EEF0F4' : 0 }}>
               <span style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--grad)', color: '#fff', boxShadow: '0 8px 20px -8px rgba(166,107,255,.8)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{i + 1}</span>

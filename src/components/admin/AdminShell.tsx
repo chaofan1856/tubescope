@@ -10,6 +10,7 @@ import {
   GlobalOutlined,
   MenuOutlined,
   MailOutlined,
+  NotificationOutlined,
   PartitionOutlined,
   SearchOutlined,
   YoutubeOutlined
@@ -23,6 +24,7 @@ const ITEMS = [
   { key: '/admin/taxonomy', icon: <PartitionOutlined />, label: '分类与国家' },
   { key: '/admin/jobs', icon: <CloudSyncOutlined />, label: '采集任务' },
   { key: '/admin/email', icon: <MailOutlined />, label: '邮件 · Resend' },
+  { key: '/admin/ads', icon: <NotificationOutlined />, label: '广告管理' },
   { key: '/admin/seo', icon: <SearchOutlined />, label: 'SEO 设置' }
 ];
 

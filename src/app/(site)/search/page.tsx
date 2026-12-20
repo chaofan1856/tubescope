@@ -1,15 +1,12 @@
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
-import { parseRankQuery, queryRank } from '@/lib/rank';
-import { lastPageUrl } from '@/lib/rank';
+import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
 import { getSession } from '@/lib/session';
 import { parseChannelInput } from '@/lib/youtube';
-import { PAGE_SIZE } from '@/lib/constants';
-import RankTable, { RankRow } from '@/components/RankTable';
-import Pager from '@/components/Pager';
+import { RankRow } from '@/components/RankTable';
+import RankList from '@/components/RankList';
 import HomeHeroSearch from '@/components/HomeHeroSearch';
 import { getT } from '@/lib/i18n/server';
 
@@ -31,9 +28,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const q = parseRankQuery(searchParams, { q: term });
   const session = await getSession();
   const result = raw ? await queryRank(q) : { rows: [], total: 0 };
-  const over = lastPageUrl('/search', searchParams as Record<string, string | string[] | undefined>, q.page, result.total);
-  if (over) redirect(over);
-  if (raw && q.page === 1) await db.searchLog.create({ data: { q: raw.slice(0, 200), results: result.total } }).catch(() => {});
+  const qs = rankQueryToSearch(q);
+  if (raw) await db.searchLog.create({ data: { q: raw.slice(0, 200), results: result.total } }).catch(() => {});
   const favs = session ? (await db.favorite.findMany({ where: { userId: session.uid }, select: { channelId: true } })).map((f) => f.channelId) : [];
 
   return (
@@ -47,16 +43,13 @@ export default async function SearchPage({ searchParams }: Props) {
 
       {raw && (
         <section className="card rise" style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #EEF0F4' }} className="mute">
-            {t('找到 {n} 个频道，按订阅数排序').split('{n}').map((part, i) => (i ? [<b key={i} style={{ color: '#0E1222' }}>{result.total.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN')}</b>, part] : part))}
-          </div>
-          <RankTable rows={plain(result.rows) as RankRow[]} startRank={(q.page - 1) * PAGE_SIZE + 1} favorites={favs} loggedIn={!!session} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderTop: '1px solid #EEF0F4', flexWrap: 'wrap' }}>
-            <span className="mute" style={{ fontSize: 13 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid #EEF0F4', flexWrap: 'wrap' }} className="mute">
+            <span>{t('找到 {n} 个频道，按订阅数排序').split('{n}').map((part, i) => (i ? [<b key={i} style={{ color: '#0E1222' }}>{result.total.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN')}</b>, part] : part))}</span>
+            <span style={{ fontSize: 13 }}>
               {t('没找到？订阅 5 万以上的频道可以 {link}').split('{link}').map((part, i) => (i ? [<Link key={i} href={`/submit?url=${encodeURIComponent(raw)}`}>{t('提交收录')}</Link>, part] : part))}
             </span>
-            <Pager total={result.total} page={q.page} />
           </div>
+          <RankList key={qs} initial={plain(result.rows) as RankRow[]} total={result.total} query={qs} favorites={favs} loggedIn={!!session} />
         </section>
       )}
     </main>

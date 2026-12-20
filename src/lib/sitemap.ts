@@ -23,7 +23,7 @@ export async function sitemapEntries(id: number, base: string): Promise<Entry[]>
       // 英文版入口（?hl=en 由 middleware 切换语言）
       ...['/', '/rank', '/ai', '/chinese', '/distribution'].map((p) => ({ url: `${base}${p}?hl=en`, changeFrequency: 'weekly', priority: 0.7 })),
       { url: `${base}/distribution`, changeFrequency: 'weekly', priority: 0.6 },
-      { url: `${base}/pricing`, changeFrequency: 'monthly', priority: 0.3 },
+      { url: `${base}/advertise`, changeFrequency: 'monthly', priority: 0.3 },
       ...cats.map((c) => ({ url: `${base}/rank?cat=${c.slug}`, changeFrequency: 'weekly', priority: 0.8 })),
       ...countries.map((c) => ({ url: `${base}/rank?country=${c.code}`, changeFrequency: 'weekly', priority: 0.8 })),
       // 长尾榜单页：只列频道数达到收录门槛的，中英文各一条

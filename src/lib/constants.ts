@@ -1,5 +1,5 @@
-export const PAGE_SIZE = 50;
-export const MAX_PAGES = 20; // 列表最多展示 1,000 条
+export const PAGE_SIZE = 100; // 列表首屏和每次滚动加载的条数
+export const MAX_ROWS = 1000; // 列表一次最多展示 1,000 条（滚动分批加载）
 export const MIN_SUBSCRIBERS = 50_000;
 
 export const AI_SUBCATEGORIES = ['AI 资讯', '工具测评', '编程与开发', '论文解读', 'AI 绘画/视频教程', 'AI 副业', '播客访谈'];

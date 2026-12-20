@@ -7,7 +7,7 @@ import {
   AppstoreOutlined,
   DownOutlined,
   BarChartOutlined,
-  CrownOutlined,
+  OrderedListOutlined,
   HomeOutlined,
   MenuOutlined,
   PieChartOutlined,
@@ -33,7 +33,7 @@ const NAV: (NavItem | { group: string; icon: React.ReactNode; items: NavItem[] }
   { href: '/rank', label: '排行榜', icon: <BarChartOutlined /> },
   { group: '专题榜', icon: <AppstoreOutlined />, items: TOPICS },
   { href: '/distribution', label: '数据分布', icon: <PieChartOutlined /> },
-  { href: '/pricing', label: '会员方案', icon: <CrownOutlined /> }
+  { href: '/top', label: '榜单大全', icon: <OrderedListOutlined /> }
 ];
 
 type User = { email: string; role: string; name?: string | null } | null;

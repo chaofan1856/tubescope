@@ -34,15 +34,15 @@ export default function RankFilters({ initial, countries, categories, loggedIn }
   const router = useRouter();
   const t = useT();
   const { message, modal } = App.useApp();
-  const [q, setQ] = useState<RankQuery>({ ...initial, page: 1 });
+  const [q, setQ] = useState<RankQuery>(initial);
   const [open, setOpen] = useState(false);
   const set = (patch: Partial<RankQuery>) => setQ((s) => ({ ...s, ...patch }));
   const apply = (next = q) => {
     setOpen(false);
-    router.push(`/rank?${toSearch({ ...next, page: 1 })}`);
+    router.push(`/rank?${toSearch(next)}`);
   };
   const reset = () => {
-    const n = { ...initial, country: [], cat: '', range: '', min: undefined, max: undefined, rate: undefined, recent: undefined, lang: '', hideHidden: false, newOnly: false, chinese: false, q: '', page: 1 };
+    const n = { ...initial, country: [], cat: '', range: '', min: undefined, max: undefined, rate: undefined, recent: undefined, lang: '', hideHidden: false, newOnly: false, chinese: false, q: '' };
     setQ(n);
     apply(n);
   };

@@ -5,11 +5,13 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { SORTS } from '@/lib/constants';
 import { useT } from './LangProvider';
 
-export default function SortBar({ sort, exportable = true }: { sort: string; exportable?: boolean }) {
+/** 排序切换 + 导出 CSV（免费，需登录）。exportQuery 是当前列表的筛选参数（含 ai=1 等页面固定条件） */
+export default function SortBar({ sort, exportQuery, loggedIn = false }: { sort: string; exportQuery?: string; loggedIn?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
   const t = useT();
+  const next = `${path}${sp.toString() ? `?${sp.toString()}` : ''}`;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, maxWidth: '100%', minWidth: 0 }}>
       <span className="mute only-d" style={{ fontSize: 13 }}>{t('排序')}</span>
@@ -24,12 +26,12 @@ export default function SortBar({ sort, exportable = true }: { sort: string; exp
           router.push(`${path}?${q.toString()}`);
         }}
       />
-      {exportable && (
-        <Tooltip title={t('会员功能：导出当前筛选结果（最多 1,000 条）')}>
+      {exportQuery !== undefined && (
+        <Tooltip title={loggedIn ? t('导出当前列表（最多 1,000 条）') : t('登录后可免费导出当前列表（最多 1,000 条）')}>
           <span className="only-d">
-          <Button icon={<DownloadOutlined />} href={`/api/export?${sp.toString()}`}>
-            {t('导出 CSV')}
-          </Button>
+            <Button icon={<DownloadOutlined />} href={loggedIn ? `/api/export?${exportQuery}` : `/auth?next=${encodeURIComponent(next)}`}>
+              {t('导出 CSV')}
+            </Button>
           </span>
         </Tooltip>
       )}

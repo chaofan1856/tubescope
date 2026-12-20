@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { db } from './db';
-import { LANGUAGES } from './constants';
+import { LANGUAGES, PAGE_SIZE } from './constants';
 import { categoryLabel, countryLabel, Lang } from './i18n';
 import { topList } from './lists';
 
@@ -9,7 +9,6 @@ import { topList } from './lists';
 
 /** 少于这个频道数的榜单页设为 noindex，避免低质量页面 */
 export const TOP_INDEX_MIN = 10;
-export const TOP_SIZE = 100;
 
 export type TopSpec = { country?: string; cat?: string; lang?: string };
 
@@ -178,7 +177,7 @@ export async function topPageData(r: Resolved, lang: Lang) {
   const where = topWhere(r);
   const [s, rows, growth] = await Promise.all([
     stats(r),
-    topList(where, 'subs', TOP_SIZE),
+    topList(where, 'subs', PAGE_SIZE),
     topList({ ...where, weeklySubGrowth: { gt: 0 } }, 'growth', 10)
   ]);
 
