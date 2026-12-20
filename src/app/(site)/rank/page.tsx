@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
 import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
@@ -21,8 +22,8 @@ type Props = { searchParams: Record<string, string | string[] | undefined> };
 
 async function names(sp: Props['searchParams']) {
   const q = parseRankQuery(sp);
-  const c = q.country.length === 1 && q.country[0] !== 'unknown' ? await db.country.findUnique({ where: { code: q.country[0] } }) : null;
-  const cat = q.cat ? await db.category.findUnique({ where: { slug: q.cat } }) : null;
+  const c = q.country.length === 1 && q.country[0] !== 'unknown' ? await cdb.country.findUnique({ where: { code: q.country[0] } }) : null;
+  const cat = q.cat ? await cdb.category.findUnique({ where: { slug: q.cat } }) : null;
   const lang = getT().lang;
   return { q, country: c ? countryLabel(c.code, c.name, lang) : '', category: cat ? categoryLabel(cat, lang) : '' };
 }

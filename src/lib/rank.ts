@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { db } from './db';
+import { cdb } from './cache';
 import { CHINESE_REGIONS, MAX_ROWS, PAGE_SIZE, SUB_RANGES } from './constants';
 import { weekStart } from './week';
 
@@ -65,7 +65,7 @@ export async function buildWhere(q: RankQuery): Promise<Prisma.ChannelWhereInput
     and.push({ OR: [...(codes.length ? [{ countryCode: { in: codes } }] : []), ...(hasUnknown ? [{ countryCode: null }] : [])] });
   }
   if (q.cat) {
-    const cat = await db.category.findUnique({ where: { slug: q.cat }, include: { children: true } });
+    const cat = await cdb.category.findUnique({ where: { slug: q.cat }, include: { children: true } });
     if (cat) and.push({ categoryId: { in: [cat.id, ...cat.children.map((c) => c.id)] } });
   }
   const r = SUB_RANGES.find((x) => x.key === q.range);
@@ -149,8 +149,8 @@ export async function queryRank(q: RankQuery, opts: { offset?: number; take?: nu
   const take = Math.max(0, Math.min(opts.take ?? PAGE_SIZE, PAGE_SIZE, MAX_ROWS - offset));
   const where = await buildWhere(q);
   const [rows, total] = await Promise.all([
-    take ? db.channel.findMany({ where, orderBy: orderBy(q.sort), skip: offset, take, select: listSelect }) : Promise.resolve([]),
-    opts.count === false ? Promise.resolve(-1) : db.channel.count({ where })
+    take ? cdb.channel.findMany({ where, orderBy: orderBy(q.sort), skip: offset, take, select: listSelect }) : Promise.resolve([]),
+    opts.count === false ? Promise.resolve(-1) : cdb.channel.count({ where })
   ]);
   const trends = await trendsFor(rows.map((r) => r.id));
   return { rows: rows.map((r) => ({ ...r, trend: trends[r.id] || [] })), total };
@@ -159,7 +159,7 @@ export async function queryRank(q: RankQuery, opts: { offset?: number; take?: nu
 /** 每个频道最近 12 周的订阅快照，用于迷你走势图 */
 export async function trendsFor(ids: string[]): Promise<Record<string, number[]>> {
   if (!ids.length) return {};
-  const snaps = await db.channelSnapshot.findMany({
+  const snaps = await cdb.channelSnapshot.findMany({
     where: { channelId: { in: ids }, weekStart: { gte: new Date(weekStart().getTime() - 12 * 7 * 86400000) } },
     orderBy: { week: 'desc' },
     select: { channelId: true, subscriberCount: true }

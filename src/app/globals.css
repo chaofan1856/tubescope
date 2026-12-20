@@ -628,3 +628,5 @@ a.ch-cell:hover img, a.ch-cell:hover > span:first-child { transform: scale(1.06)
 .ad-prev-h { font-size: 12px; color: #8c8c8c; margin-top: 4px; }
 .ad-prev-tip { font-size: 12px; color: #8c8c8c; margin-top: 6px; }
 .ad-prev .ad-slot:hover, .ad-prev .ad-live:hover { transform: none; }
+
+.hp-link { position: absolute !important; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }

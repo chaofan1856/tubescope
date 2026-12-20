@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { getSeo } from '@/lib/settings';
 import { getSession } from '@/lib/session';
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props) {
   const t = getT();
   const { place, topic } = topLabels(r, t.lang);
   const where = topWhere(r);
-  const [week, agg] = await Promise.all([latestWeekLabel(), db.channel.aggregate({ where, _count: true, _sum: { subscriberCount: true } })]);
+  const [week, agg] = await Promise.all([latestWeekLabel(), cdb.channel.aggregate({ where, _count: true, _sum: { subscriberCount: true } })]);
   return pageMeta(
     'top',
     { place, topic, week: week.label, n: agg._count.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN'), subs: agg._sum.subscriberCount ? fmtCount(agg._sum.subscriberCount, t.lang) : '—' },

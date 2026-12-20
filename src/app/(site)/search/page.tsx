@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
+import { logSearch } from '@/lib/writeBuffer';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
 import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
@@ -29,7 +30,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const session = await getSession();
   const result = raw ? await queryRank(q) : { rows: [], total: 0 };
   const qs = rankQueryToSearch(q);
-  if (raw) await db.searchLog.create({ data: { q: raw.slice(0, 200), results: result.total } }).catch(() => {});
+  if (raw) logSearch({ q: raw.slice(0, 200), results: result.total });
   const favs = session ? (await db.favorite.findMany({ where: { userId: session.uid }, select: { channelId: true } })).map((f) => f.channelId) : [];
 
   return (

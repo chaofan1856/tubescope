@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { cache } from 'react';
 import { SESSION_COOKIE, Session, signSession, verifySession } from './token';
 import { db } from './db';
+import { cached } from './cache';
 
 /**
  * 读取并校验登录状态：令牌签名有效之外，还要求用户仍存在、tokenVersion 一致，
@@ -11,7 +12,10 @@ import { db } from './db';
 export const getSession = cache(async (): Promise<Session | null> => {
   const t = await verifySession(cookies().get(SESSION_COOKIE)?.value);
   if (!t) return null;
-  const u = await db.user.findUnique({ where: { id: t.uid }, select: { id: true, email: true, role: true, name: true, tokenVersion: true } }).catch(() => null);
+  // 用户信息缓存 30 秒；退出登录、修改资料时会立即删除（见 forget('user:'+uid)）
+  const u = await cached(`user:${t.uid}`, 30_000, () =>
+    db.user.findUnique({ where: { id: t.uid }, select: { id: true, email: true, role: true, name: true, tokenVersion: true } })
+  ).catch(() => null);
   if (!u || u.tokenVersion !== (t.tv ?? 0)) return null;
   return { uid: u.id, email: u.email, role: u.role, name: u.name, tv: u.tokenVersion };
 });

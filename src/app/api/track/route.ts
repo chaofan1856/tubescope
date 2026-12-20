@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
-import { db } from '@/lib/db';
+import { logPageView } from '@/lib/writeBuffer';
 import { getSession } from '@/lib/session';
 import { isSafePath } from '@/lib/safe';
 import { clientIp, hit } from '@/lib/ratelimit';
@@ -37,6 +37,6 @@ export async function POST(req: Request) {
     res.cookies.set('ts_vid', vid, { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 365, path: '/' });
   }
   const s = await getSession();
-  await db.pageView.create({ data: { path, referrer, visitorId: vid, userId: s?.uid } }).catch(() => {});
+  logPageView({ path, referrer, visitorId: vid, userId: s?.uid });
   return res;
 }

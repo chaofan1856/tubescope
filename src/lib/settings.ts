@@ -1,14 +1,16 @@
 import { db } from './db';
+import { cached, invalidateAll, DATA_TTL } from './cache';
 import { decrypt } from './crypto';
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   // 数据库不可用（如构建阶段）时回退到默认值
-  const row = await db.setting.findUnique({ where: { key } }).catch(() => null);
+  const row = await cached(`setting:${key}`, DATA_TTL, () => db.setting.findUnique({ where: { key } })).catch(() => null);
   return row ? { ...fallback, ...(row.value as any) } : fallback;
 }
 
 export async function setSetting(key: string, value: unknown) {
   await db.setting.upsert({ where: { key }, create: { key, value: value as any }, update: { value: value as any } });
+  invalidateAll();
 }
 
 /* ---------- Resend ---------- */

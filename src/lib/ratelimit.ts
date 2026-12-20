@@ -1,6 +1,7 @@
 // 简单的固定窗口限流（进程内存）。单实例部署足够；多实例部署请换成 Redis 等共享存储。
 import { headers } from 'next/headers';
 import { HttpError } from './session';
+import { ipFromHeaders } from './ip';
 
 const buckets = new Map<string, { n: number; reset: number }>();
 
@@ -27,8 +28,7 @@ export function limit(key: string, max: number, windowMs: number, msg = '操作�
   if (!hit(key, max, windowMs)) throw new HttpError(429, msg);
 }
 
-/** 客户端 IP（仅用于限流，不落库）。部署在反向代理后面时取 x-forwarded-for 第一个 */
+/** 客户端 IP（仅用于限流，不落库）。取法见 lib/ip.ts */
 export function clientIp(): string {
-  const h = headers();
-  return (h.get('x-forwarded-for') || '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown';
+  return ipFromHeaders(headers());
 }

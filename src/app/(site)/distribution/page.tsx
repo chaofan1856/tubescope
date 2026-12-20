@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { fmtCount, fmtDate, fmtGrowth, fmtPct } from '@/lib/format';
 import { latestWeekLabel } from '@/lib/lists';
@@ -26,7 +26,7 @@ export default async function DistributionPage() {
   const [s, week, catRows] = await Promise.all([
     distributionStats(),
     latestWeekLabel(),
-    db.category.findMany({ where: { parentId: null }, orderBy: { sort: 'asc' }, include: { children: { select: { id: true } } } })
+    cdb.category.findMany({ where: { parentId: null }, orderBy: { sort: 'asc' }, include: { children: { select: { id: true } } } })
   ]);
   const o = s.o;
   const total = o.total;

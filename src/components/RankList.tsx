@@ -42,7 +42,7 @@ export default function RankList({
     setFailed(false);
     try {
       const offset = rows.length;
-      const r = await fetch(`/api/rank/rows?${query}${query ? '&' : ''}offset=${offset}`);
+      const r = await fetch(`/api/rank/rows?${query}${query ? '&' : ''}offset=${offset}`, { headers: { 'x-ts-list': '1' } });
       if (!r.ok) throw new Error(String(r.status));
       const j: { rows: RankRow[] } = await r.json();
       if (!j.rows.length) setEnded(true);

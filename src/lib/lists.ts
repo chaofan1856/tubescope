@@ -1,21 +1,21 @@
 import { Prisma } from '@prisma/client';
 import { getLang, getT } from './i18n/server';
 import { categoryLabel, countryLabel } from './i18n';
-import { db } from './db';
+import { cdb } from './cache';
 import { plain } from './format';
 import { listSelect, orderBy, trendsFor } from './rank';
 import { isoWeek } from './week';
 import type { RankRow } from '@/components/RankTable';
 
 export async function topList(where: Prisma.ChannelWhereInput, sort: string, take = 10): Promise<RankRow[]> {
-  const rows = await db.channel.findMany({ where: { status: 'ACTIVE', ...where }, orderBy: orderBy(sort), take, select: listSelect });
+  const rows = await cdb.channel.findMany({ where: { status: 'ACTIVE', ...where }, orderBy: orderBy(sort), take, select: listSelect });
   const trends = await trendsFor(rows.map((r) => r.id));
   return plain(rows.map((r) => ({ ...r, trend: trends[r.id] || [] }))) as RankRow[];
 }
 
 /** 本周新跨过 100 万订阅的频道 */
 export async function newMillion(take = 10): Promise<RankRow[]> {
-  const cands = await db.channel.findMany({
+  const cands = await cdb.channel.findMany({
     where: { status: 'ACTIVE', subscriberCount: { gte: 1_000_000n, lt: 2_000_000n }, weeklySubGrowth: { not: null } },
     orderBy: [{ weeklySubGrowth: 'desc' }, { id: 'asc' }],
     select: listSelect,
@@ -29,14 +29,14 @@ export async function newMillion(take = 10): Promise<RankRow[]> {
 /** 最近一次周更的周数；label 按当前界面语言（第 50 周 / Week 50） */
 export async function latestWeekLabel() {
   const t = getT();
-  const last = await db.channelSnapshot.findFirst({ orderBy: { weekStart: 'desc' }, select: { week: true, weekStart: true } });
+  const last = await cdb.channelSnapshot.findFirst({ orderBy: { weekStart: 'desc' }, select: { week: true, weekStart: true } });
   if (!last) return { label: t('第 {n} 周', { n: isoWeek().week }), updated: null as Date | null };
   return { label: t('第 {n} 周', { n: Number(last.week.split('-W')[1]) }), updated: last.weekStart };
 }
 
 export async function categoryOptions() {
   const lang = getLang();
-  const cats = await db.category.findMany({ orderBy: [{ parentId: 'asc' }, { sort: 'asc' }], include: { parent: true } });
+  const cats = await cdb.category.findMany({ orderBy: [{ parentId: 'asc' }, { sort: 'asc' }], include: { parent: true } });
   const tops = cats.filter((c) => !c.parentId);
   const out: { value: string; label: string }[] = [];
   for (const top of tops) {
@@ -47,7 +47,7 @@ export async function categoryOptions() {
 }
 
 export async function countryOptions() {
-  const cs = await db.country.findMany({ orderBy: [{ sort: 'asc' }, { name: 'asc' }] });
+  const cs = await cdb.country.findMany({ orderBy: [{ sort: 'asc' }, { name: 'asc' }] });
   const lang = getLang();
   return cs.map((c) => ({ value: c.code, label: countryLabel(c.code, c.name, lang) }));
 }

@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { cdb } from './cache';
 import { getSeo } from '@/lib/settings';
 import { topSitemapPaths } from '@/lib/top';
 
@@ -8,13 +8,13 @@ type Entry = { url: string; lastModified?: Date | string; changeFrequency?: stri
 
 /** 分片数量：0 号为静态页与分类/国家榜，1..N 为频道页 */
 export async function sitemapCount(): Promise<number> {
-  const n = await db.channel.count({ where: { status: 'ACTIVE' } }).catch(() => 0);
+  const n = await cdb.channel.count({ where: { status: 'ACTIVE' } }).catch(() => 0);
   return Math.max(1, Math.ceil(n / CHUNK)) + 1;
 }
 
 export async function sitemapEntries(id: number, base: string): Promise<Entry[]> {
   if (id === 0) {
-    const [cats, countries, tops] = await Promise.all([db.category.findMany({ select: { slug: true } }), db.country.findMany({ select: { code: true } }), topSitemapPaths()]);
+    const [cats, countries, tops] = await Promise.all([cdb.category.findMany({ select: { slug: true } }), cdb.country.findMany({ select: { code: true } }), topSitemapPaths()]);
     return [
       { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
       { url: `${base}/rank`, changeFrequency: 'weekly', priority: 0.9 },
@@ -35,7 +35,7 @@ export async function sitemapEntries(id: number, base: string): Promise<Entry[]>
       ])
     ];
   }
-  const rows = await db.channel.findMany({
+  const rows = await cdb.channel.findMany({
     where: { status: 'ACTIVE' },
     orderBy: { id: 'asc' },
     skip: (id - 1) * CHUNK,

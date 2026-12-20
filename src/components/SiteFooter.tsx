@@ -6,6 +6,8 @@ export default function SiteFooter() {
   const t = getT();
   return (
     <footer className="site-footer">
+      {/* 蜜罐：对人不可见、robots.txt 禁止抓取；访问它的程序会被临时封禁 */}
+      <a href="/hp/links" className="hp-link" rel="nofollow" tabIndex={-1} aria-hidden="true">links</a>
       <div className="wrap footer-grid" style={{ display: 'grid', gridTemplateColumns: '2fr repeat(3, minmax(0, 1fr))', gap: 32, paddingTop: 48, paddingBottom: 32 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 360 }}>
           <span className="logo" style={{ color: '#fff' }}>

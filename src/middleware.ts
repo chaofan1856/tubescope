@@ -1,11 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySession } from './lib/token';
+import { checkRequest, requestIp } from './lib/guard';
 const LANG_COOKIE = 'ts_lang'; // 与 lib/i18n 中一致；不直接引入，避免把词典打进 middleware
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   const isApi = pathname.startsWith('/api/');
+
+  // 反爬检查。后台（已有管理员鉴权）、邮件服务回调、退订链接不检查
+  const exempt = pathname.startsWith('/admin') || pathname.startsWith('/api/admin') || pathname.startsWith('/api/webhooks') || pathname.startsWith('/api/unsubscribe');
+  if (!exempt) {
+    const prefetch = !!(req.headers.get('next-router-prefetch') || req.headers.get('purpose') === 'prefetch');
+    const blocked = checkRequest({
+      ip: requestIp(req.headers),
+      ua: req.headers.get('user-agent') || '',
+      path: pathname,
+      kind: isApi ? 'api' : prefetch ? 'prefetch' : 'page',
+      loggedIn: !!session
+    });
+    if (blocked) return blockedResponse(blocked.status, blocked.retryAfter, isApi);
+  }
 
   if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
     if (!session || session.role !== 'ADMIN') {
@@ -36,6 +51,15 @@ export async function middleware(req: NextRequest) {
     return res;
   }
   return NextResponse.next();
+}
+
+function blockedResponse(status: 403 | 429, retryAfter: number, isApi: boolean) {
+  const headers: Record<string, string> = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
+  if (retryAfter) headers['retry-after'] = String(retryAfter);
+  const msg = status === 429 ? '访问太频繁，请稍后再试 · Too many requests, please slow down' : '访问被拒绝 · Access denied';
+  if (isApi) return NextResponse.json({ error: msg }, { status, headers });
+  const html = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${status}</title></head><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;background:#F5F6FA;color:#0E1222"><div style="text-align:center;padding:24px"><div style="font-size:56px;font-weight:800;background:linear-gradient(90deg,#2438E8,#A66BFF,#FF5C8A);-webkit-background-clip:text;color:transparent">${status}</div><p style="font-size:16px">${msg}</p>${retryAfter ? `<p style="color:#6B7285;font-size:13px">${Math.ceil(retryAfter / 60)} min</p>` : ''}<p><a href="/" style="color:#2438E8">TubeScope</a></p></div></body></html>`;
+  return new NextResponse(html, { status, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
 }
 
 export const config = {

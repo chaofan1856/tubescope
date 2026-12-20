@@ -86,7 +86,7 @@ export default function RankTable({
       title: t('频道'),
       key: 'title',
       render: (_v, r) => (
-        <Link href={`/channel/${r.id}`} className="ch-cell">
+        <Link href={`/channel/${r.id}`} prefetch={false} className="ch-cell">
           <ChannelAvatar title={r.title} src={r.thumbnailUrl} />
           <span style={{ minWidth: 0 }}>
             <b>{r.title}</b>
@@ -189,7 +189,7 @@ const MobileRow = memo(function MobileRow({ r, n, mode }: { r: RankRow; n: numbe
   const ctry = r.countryCode ? countryLabel(r.countryCode, r.country?.name, lang) : t('未知国家');
   const meta = mode === 'ai' ? [r.aiSubcategory ? t(r.aiSubcategory) : null, ctry] : [ctry, categoryLabel(r.category, lang)];
   return (
-    <Link href={`/channel/${r.id}`} className="m-row">
+    <Link href={`/channel/${r.id}`} prefetch={false} className="m-row">
       <RankBadge n={n} />
       <ChannelAvatar title={r.title} src={r.thumbnailUrl} />
       <span style={{ minWidth: 0 }}>

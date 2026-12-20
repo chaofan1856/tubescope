@@ -4,6 +4,7 @@
  * 只用相对路径导入，方便 tsx 直接运行。
  */
 import { db } from './db';
+import { invalidateAll } from './cache';
 import { MIN_SUBSCRIBERS } from './constants';
 import { fetchChannelByHandle, fetchChannelsByIds, YtChannel } from './youtube';
 import { addDays, isoWeek, weekStart } from './week';
@@ -175,6 +176,7 @@ export async function runCollect(opts: { trigger?: 'schedule' | 'manual'; log?: 
     await db.$executeRaw`UPDATE "Channel" SET "rankGlobal" = NULL WHERE status <> 'ACTIVE' OR "subscriberCount" IS NULL`;
 
     await db.collectionJob.update({ where: { id: job.id }, data: { status: 'success', channelsUpdated: updated, quotaUsed: quota, finishedAt: new Date() } });
+    invalidateAll();
     log(`完成：更新 ${updated} 个频道，消耗配额约 ${quota}`);
     return { jobId: job.id, updated, quota };
   } catch (e: any) {

@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { db } from './db';
+import { cdb } from './cache';
 import { LANGUAGES, PAGE_SIZE } from './constants';
 import { categoryLabel, countryLabel, Lang } from './i18n';
 import { topList } from './lists';
@@ -43,8 +43,8 @@ export function topPath(s: TopSpec): string {
 
 export async function resolveSpec(spec: TopSpec): Promise<Resolved | null> {
   const [country, cat] = await Promise.all([
-    spec.country ? db.country.findUnique({ where: { code: spec.country }, select: { code: true, name: true } }) : null,
-    spec.cat ? db.category.findUnique({ where: { slug: spec.cat }, include: { children: { select: { id: true } }, parent: true } }) : null
+    spec.country ? cdb.country.findUnique({ where: { code: spec.country }, select: { code: true, name: true } }) : null,
+    spec.cat ? cdb.category.findUnique({ where: { slug: spec.cat }, include: { children: { select: { id: true } }, parent: true } }) : null
   ]);
   if ((spec.country && !country) || (spec.cat && !cat)) return null;
   return {
@@ -111,7 +111,7 @@ function cond(r: Pick<Resolved, 'country' | 'category' | 'language'>) {
 export type TopStats = { n: number; known: number; subs: number; views: number; median: number | null; million: number; growth: number; growthN: number };
 
 async function stats(r: Resolved): Promise<TopStats> {
-  const [row] = await db.$queryRaw<Record<string, number | null>[]>`
+  const [row] = await cdb.$queryRaw<Record<string, number | null>[]>`
     SELECT count(*)::int AS n,
       count("subscriberCount")::int AS known,
       coalesce(sum("subscriberCount"), 0)::float8 AS subs,
@@ -137,7 +137,7 @@ export type FacetLink = { href: string; label: string; n: number };
 
 /** 同一条件下按国家分组的频道数（不含国家条件） */
 async function countryFacet(r: Resolved, lang: Lang, hrefOf: (code: string) => string, limit = 16): Promise<FacetLink[]> {
-  const rows = await db.$queryRaw<{ code: string; name: string; n: number }[]>`
+  const rows = await cdb.$queryRaw<{ code: string; name: string; n: number }[]>`
     SELECT c."countryCode" AS code, co.name, count(*)::int AS n
     FROM "Channel" c JOIN "Country" co ON co.code = c."countryCode"
     WHERE ${cond({ ...r, country: null })}
@@ -150,10 +150,10 @@ async function countryFacet(r: Resolved, lang: Lang, hrefOf: (code: string) => s
 
 /** 同一条件下按一级分类汇总（子分类计入父分类，不含分类条件） */
 async function categoryFacet(r: Resolved, lang: Lang, hrefOf: (slug: string) => string, limit = 16): Promise<FacetLink[]> {
-  const rows = await db.$queryRaw<{ id: number; n: number }[]>`
+  const rows = await cdb.$queryRaw<{ id: number; n: number }[]>`
     SELECT "categoryId" AS id, count(*)::int AS n FROM "Channel"
     WHERE ${cond({ ...r, category: null })} AND "categoryId" IS NOT NULL GROUP BY 1`;
-  const cats = await db.category.findMany({ select: { id: true, slug: true, name: true, nameEn: true, parentId: true } });
+  const cats = await cdb.category.findMany({ select: { id: true, slug: true, name: true, nameEn: true, parentId: true } });
   const byId = new Map(cats.map((c) => [c.id, c]));
   const sum = new Map<number, number>();
   for (const x of rows) {
@@ -204,12 +204,12 @@ export type TopIndexItem = { spec: TopSpec; href: string; n: number };
 /** 所有有频道的榜单组合及频道数：入口页和 sitemap 共用 */
 export async function topIndex() {
   const [byCountry, byCat, byLang, byCombo, cats, countries] = await Promise.all([
-    db.$queryRaw<{ code: string; n: number }[]>`SELECT "countryCode" AS code, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND "countryCode" IS NOT NULL GROUP BY 1`,
-    db.$queryRaw<{ id: number; n: number }[]>`SELECT "categoryId" AS id, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND "categoryId" IS NOT NULL GROUP BY 1`,
-    db.$queryRaw<{ lang: string; n: number }[]>`SELECT language AS lang, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND language IS NOT NULL GROUP BY 1`,
-    db.$queryRaw<{ code: string; id: number; n: number }[]>`SELECT "countryCode" AS code, "categoryId" AS id, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND "countryCode" IS NOT NULL AND "categoryId" IS NOT NULL GROUP BY 1, 2`,
-    db.category.findMany({ orderBy: [{ parentId: 'asc' }, { sort: 'asc' }], select: { id: true, slug: true, name: true, nameEn: true, parentId: true } }),
-    db.country.findMany({ select: { code: true, name: true } })
+    cdb.$queryRaw<{ code: string; n: number }[]>`SELECT "countryCode" AS code, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND "countryCode" IS NOT NULL GROUP BY 1`,
+    cdb.$queryRaw<{ id: number; n: number }[]>`SELECT "categoryId" AS id, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND "categoryId" IS NOT NULL GROUP BY 1`,
+    cdb.$queryRaw<{ lang: string; n: number }[]>`SELECT language AS lang, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND language IS NOT NULL GROUP BY 1`,
+    cdb.$queryRaw<{ code: string; id: number; n: number }[]>`SELECT "countryCode" AS code, "categoryId" AS id, count(*)::int AS n FROM "Channel" WHERE status = 'ACTIVE' AND "countryCode" IS NOT NULL AND "categoryId" IS NOT NULL GROUP BY 1, 2`,
+    cdb.category.findMany({ orderBy: [{ parentId: 'asc' }, { sort: 'asc' }], select: { id: true, slug: true, name: true, nameEn: true, parentId: true } }),
+    cdb.country.findMany({ select: { code: true, name: true } })
   ]);
   const catById = new Map(cats.map((c) => [c.id, c]));
   const countryName = new Map(countries.map((c) => [c.code, c.name]));

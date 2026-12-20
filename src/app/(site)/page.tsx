@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { fmtCount, fmtDate } from '@/lib/format';
 import { latestWeekLabel, newMillion, topList } from '@/lib/lists';
@@ -27,26 +27,26 @@ export default async function Home() {
   const loc = t.lang === 'en' ? 'en-US' : 'zh-CN';
   const num = (n: number) => n.toLocaleString(loc);
   const [total, million, countryN, catTop, catSub, week, bySubs, byGrowth, byViews, nm, aiN, chineseN] = await Promise.all([
-    db.channel.count({ where: { status: 'ACTIVE' } }),
-    db.channel.count({ where: { status: 'ACTIVE', subscriberCount: { gte: 1_000_000n } } }),
-    db.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE', countryCode: { not: null } } }).then((r) => r.length),
-    db.category.count({ where: { parentId: null } }),
-    db.category.count({ where: { parentId: { not: null } } }),
+    cdb.channel.count({ where: { status: 'ACTIVE' } }),
+    cdb.channel.count({ where: { status: 'ACTIVE', subscriberCount: { gte: 1_000_000n } } }),
+    cdb.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE', countryCode: { not: null } } }).then((r) => r.length),
+    cdb.category.count({ where: { parentId: null } }),
+    cdb.category.count({ where: { parentId: { not: null } } }),
     latestWeekLabel(),
     topList({ subscriberCount: { not: null } }, 'subs', 10),
     topList({ weeklySubGrowth: { not: null } }, 'growth', 10),
     topList({ viewCount: { not: null } }, 'views', 10),
     newMillion(10),
-    db.channel.count({ where: { status: 'ACTIVE', isAi: true, isAiGenerated: false } }),
-    db.channel.count({ where: { status: 'ACTIVE', isChinese: true } })
+    cdb.channel.count({ where: { status: 'ACTIVE', isAi: true, isAiGenerated: false } }),
+    cdb.channel.count({ where: { status: 'ACTIVE', isChinese: true } })
   ]);
 
-  const cats = await db.category.findMany({ where: { parentId: null }, orderBy: { sort: 'asc' }, include: { children: { select: { id: true } } } });
-  const catCounts = await db.channel.groupBy({ by: ['categoryId'], where: { status: 'ACTIVE' }, _count: true });
+  const cats = await cdb.category.findMany({ where: { parentId: null }, orderBy: { sort: 'asc' }, include: { children: { select: { id: true } } } });
+  const catCounts = await cdb.channel.groupBy({ by: ['categoryId'], where: { status: 'ACTIVE' }, _count: true });
   const countOf = (ids: number[]) => catCounts.filter((c) => c.categoryId !== null && ids.includes(c.categoryId)).reduce((s, c) => s + c._count, 0);
 
-  const countryCounts = await db.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE' }, _count: true, orderBy: { _count: { countryCode: 'desc' } }, take: 9 });
-  const countryNames = Object.fromEntries((await db.country.findMany()).map((c) => [c.code, c.name]));
+  const countryCounts = await cdb.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE' }, _count: true, orderBy: { _count: { countryCode: 'desc' } }, take: 9 });
+  const countryNames = Object.fromEntries((await cdb.country.findMany()).map((c) => [c.code, c.name]));
   const top3 = bySubs.slice(0, 3);
   const maxSubs = Number(top3[0]?.subscriberCount || 1);
 

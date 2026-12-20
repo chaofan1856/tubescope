@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
 import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
@@ -35,8 +36,8 @@ export default async function ChinesePage({ searchParams }: Props) {
     getSession(),
     latestWeekLabel(),
     queryRank(q),
-    db.channel.groupBy({ by: ['countryCode'], where: base, _count: true }),
-    db.channel.count({ where: base })
+    cdb.channel.groupBy({ by: ['countryCode'], where: base, _count: true }),
+    cdb.channel.count({ where: base })
   ]);
   const qs = rankQueryToSearch(q);
   const favs = session ? (await db.favorite.findMany({ where: { userId: session.uid }, select: { channelId: true } })).map((f) => f.channelId) : [];

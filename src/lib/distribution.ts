@@ -1,10 +1,10 @@
-import { db } from './db';
+import { cdb } from './cache';
 
 // 数据分布页的统计：全部来自数据库实时聚合，没有估算值。
 // 只统计 status = ACTIVE 的频道；空值（未采集）不计入对应维度的分母。
 
 type Row = Record<string, number | string | null>;
-const q = <T extends Row>(sql: TemplateStringsArray, ...v: unknown[]) => db.$queryRaw<T[]>(sql, ...v);
+const q = <T extends Row>(sql: TemplateStringsArray, ...v: unknown[]) => cdb.$queryRaw<T[]>(sql, ...v);
 
 export const TIER_DEFS: { label: string; key: string }[] = [
   { label: '5万–10万', key: '50k' },

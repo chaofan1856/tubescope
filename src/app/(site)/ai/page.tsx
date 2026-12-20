@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
 import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
@@ -29,9 +30,9 @@ export default async function AiPage({ searchParams }: Props) {
     getSession(),
     latestWeekLabel(),
     queryRank(q),
-    db.channel.groupBy({ by: ['aiSubcategory'], where: { status: 'ACTIVE', isAi: true, isAiGenerated: false }, _count: true }),
-    db.channel.count({ where: { status: 'ACTIVE', isAi: true, isAiGenerated: false } }),
-    db.channel.count({ where: { status: 'ACTIVE', isAiGenerated: true } })
+    cdb.channel.groupBy({ by: ['aiSubcategory'], where: { status: 'ACTIVE', isAi: true, isAiGenerated: false }, _count: true }),
+    cdb.channel.count({ where: { status: 'ACTIVE', isAi: true, isAiGenerated: false } }),
+    cdb.channel.count({ where: { status: 'ACTIVE', isAiGenerated: true } })
   ]);
   const qs = rankQueryToSearch(q);
   const t = getT();

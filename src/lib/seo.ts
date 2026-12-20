@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { db } from './db';
+import { cdb } from './cache';
 import { getSeo } from './settings';
 import { getLang } from './i18n/server';
 
@@ -57,7 +58,7 @@ function fill(tpl: string, vars: Record<string, string | undefined>) {
 export async function pageMeta(pageType: string, vars: Record<string, string | undefined> = {}, path?: string, opts: { noindex?: boolean } = {}): Promise<Metadata> {
   const seo = await getSeo();
   const lang = getLang();
-  const row = lang === 'en' ? null : await db.seoTemplate.findUnique({ where: { pageType } }).catch(() => null);
+  const row = lang === 'en' ? null : await cdb.seoTemplate.findUnique({ where: { pageType } }).catch(() => null);
   const t = row ?? (lang === 'en' ? SEO_TEMPLATE_DEFAULTS_EN : SEO_TEMPLATE_DEFAULTS)[pageType] ?? { title: '{siteName}', description: seo.defaultDescription };
   const all = { siteName: seo.siteName, ...vars };
   const title = fill(t.title, all);

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { jsonForScript } from '@/lib/safe';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { getSeo } from '@/lib/settings';
 import { fmtCount, fmtDate, fmtGrowth, fmtPct, plain } from '@/lib/format';
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic';
 type Props = { params: { id: string } };
 
 async function load(id: string) {
-  return db.channel.findFirst({
+  return cdb.channel.findFirst({
     where: { OR: [{ id }, { youtubeId: id }], status: { in: ['ACTIVE', 'WATCH'] } },
     include: { country: true, category: { include: { parent: true } } }
   });
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props) {
 /** 在某个范围内按订阅数的排名 */
 async function rankWithin(where: object, subs: bigint | null) {
   if (subs === null) return null;
-  return (await db.channel.count({ where: { status: 'ACTIVE', subscriberCount: { gt: subs }, ...where } })) + 1;
+  return (await cdb.channel.count({ where: { status: 'ACTIVE', subscriberCount: { gt: subs }, ...where } })) + 1;
 }
 
 export default async function ChannelPage({ params }: Props) {
@@ -51,7 +52,7 @@ export default async function ChannelPage({ params }: Props) {
   const [session, seo, snaps] = await Promise.all([
     getSession(),
     getSeo(),
-    db.channelSnapshot.findMany({ where: { channelId: c.id }, orderBy: { weekStart: 'desc' }, take: 52 }).then((r) => r.reverse())
+    cdb.channelSnapshot.findMany({ where: { channelId: c.id }, orderBy: { weekStart: 'desc' }, take: 52 }).then((r) => [...r].reverse())
   ]);
   const fav = session ? !!(await db.favorite.findUnique({ where: { userId_channelId: { userId: session.uid, channelId: c.id } } })) : false;
   const [rCountry, rCat] = await Promise.all([
@@ -59,7 +60,7 @@ export default async function ChannelPage({ params }: Props) {
     c.categoryId ? rankWithin({ categoryId: c.categoryId }, c.subscriberCount) : null
   ]);
 
-  const similarRaw = await db.channel.findMany({
+  const similarRaw = await cdb.channel.findMany({
     where: { status: 'ACTIVE', id: { not: c.id }, categoryId: c.categoryId ?? undefined, ...(c.countryCode ? { countryCode: c.countryCode } : {}) },
     orderBy: { subscriberCount: { sort: 'desc', nulls: 'last' } },
     take: 6,

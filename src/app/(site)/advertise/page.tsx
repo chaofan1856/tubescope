@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { db } from '@/lib/db';
+import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { getResendConfig } from '@/lib/settings';
 import { getT } from '@/lib/i18n/server';
@@ -90,8 +90,8 @@ export default async function AdvertisePage() {
   const t = getT();
   const loc = t.lang === 'en' ? 'en-US' : 'zh-CN';
   const [channels, countries, lists, replyTo] = await Promise.all([
-    db.channel.count({ where: { status: 'ACTIVE' } }),
-    db.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE', countryCode: { not: null } } }).then((r) => r.length),
+    cdb.channel.count({ where: { status: 'ACTIVE' } }),
+    cdb.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE', countryCode: { not: null } } }).then((r) => r.length),
     topSitemapPaths().then((p) => p.length),
     getResendConfig().then((c) => c.replyTo)
   ]);
