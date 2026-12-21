@@ -21,6 +21,7 @@ import {
 } from '@ant-design/icons';
 import { LogoMark } from './Logo';
 import { useT } from './LangProvider';
+import { LANGS, type Lang } from '@/lib/i18n';
 
 // 主导航；「专题榜」是下拉分组，收纳 AI 博主与中文博主
 type NavItem = { href: string; label: string; icon: React.ReactNode; desc?: string; color?: string };
@@ -44,8 +45,13 @@ export default function SiteHeader({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
   const t = useT();
   // 切换语言：写 cookie 后刷新服务端组件
-  function switchLang() {
-    const next = t.lang === 'en' ? 'zh' : 'en';
+  // 桌面、移动端各一个下拉，分开记录展开状态
+  const [langOpen, setLangOpen] = useState(false);
+  const [langOpenM, setLangOpenM] = useState(false);
+  function switchLang(next: Lang) {
+    setLangOpen(false);
+    setLangOpenM(false);
+    if (next === t.lang) return;
     document.cookie = `ts_lang=${next}; path=/; max-age=31536000; samesite=lax`;
     setOpen(false);
     // 网址里带 ?hl= 时，middleware 每次请求都会按它重写语言，所以要先把它去掉
@@ -56,10 +62,20 @@ export default function SiteHeader({ user }: { user: User }) {
     }
     router.refresh();
   }
+  // 语言下拉：显示各语言的本地名称，当前语言高亮
+  const langMenu = {
+    items: LANGS.map((l) => ({ key: l.code, label: <span lang={l.code} dir={l.dir}>{l.name}</span> })),
+    selectable: true,
+    selectedKeys: [t.lang],
+    onClick: ({ key }: { key: string }) => switchLang(key as Lang)
+  };
+  const curName = LANGS.find((l) => l.code === t.lang)?.name;
   const langBtn = (
-    <Button type="text" icon={<TranslationOutlined />} onClick={switchLang} aria-label={t('语言')}>
-      {t.lang === 'en' ? '中文' : 'EN'}
-    </Button>
+    <Dropdown menu={langMenu} trigger={['click']} placement="bottomRight" open={langOpen} onOpenChange={setLangOpen}>
+      <Button type="text" icon={<TranslationOutlined />} aria-label={t('语言')}>
+        {curName} <DownOutlined style={{ fontSize: 10 }} />
+      </Button>
+    </Dropdown>
   );
   const isOn = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
@@ -158,9 +174,11 @@ export default function SiteHeader({ user }: { user: User }) {
 
         {/* 移动端右侧 */}
         <div className="only-m" style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button type="button" className="m-icon-btn" style={{ width: 'auto', padding: '0 10px', fontSize: 13, fontWeight: 700 }} onClick={switchLang} aria-label={t('语言')}>
-            {t.lang === 'en' ? '中' : 'EN'}
-          </button>
+          <Dropdown menu={langMenu} trigger={['click']} placement="bottomRight" open={langOpenM} onOpenChange={setLangOpenM}>
+            <button type="button" className="m-icon-btn" style={{ width: 'auto', padding: '0 10px', fontSize: 13, fontWeight: 700 }} aria-label={t('语言')}>
+              {t.lang.toUpperCase()}
+            </button>
+          </Dropdown>
           <Link href="/search" className="m-icon-btn" aria-label={t('搜索')}>
             <SearchOutlined />
           </Link>

@@ -6,6 +6,7 @@ import p3 from './p3';
 import p4 from './p4';
 import p5 from './p5';
 import p6 from './p6';
+import p7 from './p7';
 
-const en: Record<string, string> = { ...core, ...p1, ...p2, ...p3, ...p4, ...p5, ...p6 };
+const en: Record<string, string> = { ...core, ...p1, ...p2, ...p3, ...p4, ...p5, ...p6, ...p7 };
 export default en;

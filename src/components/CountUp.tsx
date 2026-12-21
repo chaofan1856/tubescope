@@ -1,35 +1,11 @@
-'use client';
-import { useEffect, useRef, useState } from 'react';
-
-/** 数字滚动入场：进入视口后从 0 缓动到目标值 */
-export default function CountUp({ value, locale = 'zh-CN', duration = 1200, suffix = '' }: { value: number; locale?: string; duration?: number; suffix?: string }) {
-  const [n, setN] = useState(value);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setN(0);
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const tick = (now: number) => {
-        const p = Math.min(1, (now - start) / duration);
-        setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    });
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [value, duration]);
+/**
+ * 数字展示（按语言格式化）。原来是滚动入场动画；紧凑风格下直接显示最终数值，
+ * 避免后台标签页、低端设备停在中间值。保留组件名以免改动各页面调用处。
+ */
+export default function CountUp({ value, locale = 'zh-CN', suffix = '' }: { value: number; locale?: string; duration?: number; suffix?: string }) {
   return (
-    <span ref={ref} className="num">
-      {n.toLocaleString(locale)}
+    <span className="num">
+      {value.toLocaleString(locale)}
       {suffix}
     </span>
   );

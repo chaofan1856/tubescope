@@ -1,10 +1,12 @@
 import { cdb } from './cache';
 import { getSeo } from '@/lib/settings';
 import { topSitemapPaths } from '@/lib/top';
+import { LANGS } from '@/lib/i18n';
 
 const CHUNK = 45000; // 单个 sitemap 上限 5 万条，留余量
 
-type Entry = { url: string; lastModified?: Date | string; changeFrequency?: string; priority?: number };
+// alt：输出各语言版本的 hreflang 链接（频道页数量大，只在页面 <head> 里声明，不写进 sitemap）
+type Entry = { url: string; lastModified?: Date | string; changeFrequency?: string; priority?: number; alt?: boolean };
 
 /** 分片数量：0 号为静态页与分类/国家榜，1..N 为频道页 */
 export async function sitemapCount(): Promise<number> {
@@ -15,25 +17,20 @@ export async function sitemapCount(): Promise<number> {
 export async function sitemapEntries(id: number, base: string): Promise<Entry[]> {
   if (id === 0) {
     const [cats, countries, tops] = await Promise.all([cdb.category.findMany({ select: { slug: true } }), cdb.country.findMany({ select: { code: true } }), topSitemapPaths()]);
-    return [
+    const list: Entry[] = [
       { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
       { url: `${base}/rank`, changeFrequency: 'weekly', priority: 0.9 },
       { url: `${base}/ai`, changeFrequency: 'weekly', priority: 0.9 },
       { url: `${base}/chinese`, changeFrequency: 'weekly', priority: 0.9 },
-      // 英文版入口（?hl=en 由 middleware 切换语言）
-      ...['/', '/rank', '/ai', '/chinese', '/distribution'].map((p) => ({ url: `${base}${p}?hl=en`, changeFrequency: 'weekly', priority: 0.7 })),
       { url: `${base}/distribution`, changeFrequency: 'weekly', priority: 0.6 },
       { url: `${base}/advertise`, changeFrequency: 'monthly', priority: 0.3 },
       ...cats.map((c) => ({ url: `${base}/rank?cat=${c.slug}`, changeFrequency: 'weekly', priority: 0.8 })),
       ...countries.map((c) => ({ url: `${base}/rank?country=${c.code}`, changeFrequency: 'weekly', priority: 0.8 })),
-      // 长尾榜单页：只列频道数达到收录门槛的，中英文各一条
+      // 长尾榜单页：只列频道数达到收录门槛的
       { url: `${base}/top`, changeFrequency: 'weekly', priority: 0.8 },
-      { url: `${base}/top?hl=en`, changeFrequency: 'weekly', priority: 0.6 },
-      ...tops.flatMap((p) => [
-        { url: `${base}${p}`, changeFrequency: 'weekly', priority: 0.7 },
-        { url: `${base}${p}?hl=en`, changeFrequency: 'weekly', priority: 0.5 }
-      ])
+      ...tops.map((p) => ({ url: `${base}${p}`, changeFrequency: 'weekly', priority: 0.7 }))
     ];
+    return list.map((e) => ({ ...e, alt: true }));
   }
   const rows = await cdb.channel.findMany({
     where: { status: 'ACTIVE' },
@@ -60,10 +57,17 @@ export function urlset(entries: Entry[]) {
       const lm = e.lastModified ? `<lastmod>${new Date(e.lastModified).toISOString()}</lastmod>` : '';
       const cf = e.changeFrequency ? `<changefreq>${e.changeFrequency}</changefreq>` : '';
       const pr = e.priority != null ? `<priority>${e.priority}</priority>` : '';
-      return `<url><loc>${esc(e.url)}</loc>${lm}${cf}${pr}</url>`;
+      return `<url><loc>${esc(e.url)}</loc>${lm}${cf}${pr}${e.alt ? alternates(e.url) : ''}</url>`;
     })
     .join('\n');
-  return `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>`;
+  return `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${items}\n</urlset>`;
+}
+
+/** 各语言版本：中文是原网址，其他语言加 ?hl=xx */
+function alternates(url: string) {
+  const link = (hreflang: string, href: string) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${esc(href)}"/>`;
+  const withHl = (code: string) => url + (url.includes('?') ? '&' : '?') + `hl=${code}`;
+  return LANGS.map((l) => (l.code === 'zh' ? link('zh-CN', url) : link(l.code, withHl(l.code)))).join('') + link('x-default', url);
 }
 
 export async function siteBase() {

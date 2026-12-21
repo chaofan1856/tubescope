@@ -14,7 +14,8 @@ import RankTable, { RankRow } from '@/components/RankTable';
 import { ChannelAvatar } from '@/components/Bits';
 import AdSpot from '@/components/Ad';
 import { getT } from '@/lib/i18n/server';
-import { categoryLabel, countryLabel } from '@/lib/i18n';
+import { rankHeading } from '@/lib/top';
+import { categoryLabel, countryLabel, localeOf, tidy } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function ChannelPage({ params }: Props) {
   const lang = t.lang;
   const c = await load(params.id);
   if (!c) notFound();
-  const num = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN');
+  const num = (n: number) => n.toLocaleString(localeOf(lang));
   const countryName = c.countryCode ? countryLabel(c.countryCode, c.country?.name, lang) : '';
   const catName = categoryLabel(c.category, lang);
   const parentName = categoryLabel(c.category?.parent, lang);
@@ -166,7 +167,7 @@ export default async function ChannelPage({ params }: Props) {
         <section className="card rise" style={{ overflow: 'hidden' }}>
           <div style={{ padding: '20px 24px 12px' }}>
             <h2 className="h2">{t('同类频道')}</h2>
-            <p className="sub">{lang === 'en' ? ['Top', countryName, catName, 'channels by subscribers'].filter(Boolean).join(' ') : `${countryName}${catName}订阅数排名靠前的频道`}</p>
+            <p className="sub">{lang === 'zh' ? tidy(t('@channel.similar', { country: countryName, category: catName })) : rankHeading(lang, countryName, catName)}</p>
           </div>
           <RankTable rows={similar} mode="compact" />
         </section>

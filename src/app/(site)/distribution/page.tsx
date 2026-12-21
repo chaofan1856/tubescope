@@ -6,7 +6,7 @@ import { latestWeekLabel } from '@/lib/lists';
 import { LANGUAGES } from '@/lib/constants';
 import { distributionStats, GROWTH_BUCKETS, UPLOAD_BUCKETS, YEAR_BUCKETS } from '@/lib/distribution';
 import { getT } from '@/lib/i18n/server';
-import { categoryLabel, countryLabel } from '@/lib/i18n';
+import { categoryLabel, countryLabel, localeOf } from '@/lib/i18n';
 import PageHead from '@/components/PageHead';
 import CountUp from '@/components/CountUp';
 import { Donut, DualBars, fmtShare, Histogram, Meter, PALETTE } from '@/components/Charts';
@@ -20,7 +20,7 @@ export async function generateMetadata() {
 export default async function DistributionPage() {
   const t = getT();
   const lang = t.lang;
-  const loc = lang === 'en' ? 'en-US' : 'zh-CN';
+  const loc = localeOf(lang);
   const num = (n: number) => n.toLocaleString(loc);
   const big = (n: number | null | undefined) => fmtCount(n ?? null, lang);
   const [s, week, catRows] = await Promise.all([

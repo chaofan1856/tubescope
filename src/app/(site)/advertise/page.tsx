@@ -5,6 +5,7 @@ import { getResendConfig } from '@/lib/settings';
 import { getT } from '@/lib/i18n/server';
 import { topSitemapPaths } from '@/lib/top';
 import PageHead from '@/components/PageHead';
+import { localeOf } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,7 +89,7 @@ function Mock({ pos }: { pos: Pos }) {
 
 export default async function AdvertisePage() {
   const t = getT();
-  const loc = t.lang === 'en' ? 'en-US' : 'zh-CN';
+  const loc = localeOf(t.lang);
   const [channels, countries, lists, replyTo] = await Promise.all([
     cdb.channel.count({ where: { status: 'ACTIVE' } }),
     cdb.channel.groupBy({ by: ['countryCode'], where: { status: 'ACTIVE', countryCode: { not: null } } }).then((r) => r.length),

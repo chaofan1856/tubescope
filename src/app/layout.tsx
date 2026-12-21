@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { getSeo } from '@/lib/settings';
 import Tracker from '@/components/Tracker';
 import { getLang } from '@/lib/i18n/server';
+import { langInfo, translate } from '@/lib/i18n';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteUrl),
     title: seo?.siteName || 'TubeScope',
-    description: seo?.defaultDescription,
+    // 后台配置的默认描述是中文；其他语言用词典里的首页描述
+    description: getLang() === 'zh' ? seo?.defaultDescription : translate(getLang(), '@seo.home.description'),
     icons: { icon: '/favicon.svg', apple: '/favicon.svg' },
     appleWebApp: { capable: true, title: seo?.siteName || 'TubeScope', statusBarStyle: 'default' },
     formatDetection: { telephone: false },
@@ -32,8 +35,10 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // 后台（middleware 标记 x-ts-admin）固定中文；前台按访客语言
+  const info = langInfo(headers().get('x-ts-admin') ? 'zh' : getLang());
   return (
-    <html lang={getLang() === 'en' ? 'en' : 'zh-CN'}>
+    <html lang={info.locale.split('-u-')[0]} dir={info.dir}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />

@@ -4,6 +4,7 @@ import { Button } from 'antd';
 import RankTable, { RankRow } from './RankTable';
 import { MAX_ROWS } from '@/lib/constants';
 import { useT } from './LangProvider';
+import { localeOf } from '@/lib/i18n';
 
 /**
  * 排行列表：服务端先渲染前 100 条，滚动到底部附近时每次再加载 100 条，最多 1,000 条。
@@ -25,7 +26,7 @@ export default function RankList({
   mode?: 'full' | 'ai';
 }) {
   const t = useT();
-  const loc = t.lang === 'en' ? 'en-US' : 'zh-CN';
+  const loc = localeOf(t.lang);
   const cap = Math.min(total, MAX_ROWS);
   const [rows, setRows] = useState(initial);
   const [loading, setLoading] = useState(false);

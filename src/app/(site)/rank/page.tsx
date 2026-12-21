@@ -13,8 +13,9 @@ import RankList from '@/components/RankList';
 import SortBar from '@/components/SortBar';
 import AdSpot from '@/components/Ad';
 import PageHead from '@/components/PageHead';
-import { getT } from '@/lib/i18n/server';
-import { categoryLabel, countryLabel } from '@/lib/i18n';
+import { getLang, getT } from '@/lib/i18n/server';
+import { rankHeading } from '@/lib/top';
+import { categoryLabel, countryLabel, localeOf, tidy, translate } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,9 @@ async function names(sp: Props['searchParams']) {
 export async function generateMetadata({ searchParams }: Props) {
   const { q, country, category } = await names(searchParams);
   const week = await latestWeekLabel();
-  const meta = await pageMeta('rank', { country, category, week: week.label }, '/rank' + (q.cat ? `?cat=${q.cat}` : q.country.length === 1 ? `?country=${q.country[0]}` : ''));
+  const lang = getLang();
+  const heading = rankHeading(lang, country, category);
+  const meta = await pageMeta('rank', { country, category, week: week.label, heading, desc: lang === 'zh' ? '' : translate(lang, '每周一采集') }, '/rank' + (q.cat ? `?cat=${q.cat}` : q.country.length === 1 ? `?country=${q.country[0]}` : ''));
   // 带复杂筛选、翻页、排序的组合页不收录，避免重复内容
   // 只有「无参数」「单个分类」「单个国家」三种页面收录；其他任何参数（hl 除外）都 noindex
   const keys = Object.keys(searchParams).filter((k) => k !== 'hl' && searchParams[k] !== undefined && searchParams[k] !== '');
@@ -48,8 +51,8 @@ export default async function RankPage({ searchParams }: Props) {
   const rows = plain(result.rows) as RankRow[];
   const shown = Math.min(result.total, MAX_ROWS);
   const qs = rankQueryToSearch(q);
-  const num = (n: number) => n.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN');
-  const title = (t.lang === 'en' ? ['Top', country, category, 'YouTube Channels'].filter(Boolean).join(' ') : `${country}${category}YouTube 频道排行榜`);
+  const num = (n: number) => n.toLocaleString(localeOf(t.lang));
+  const title = rankHeading(t.lang, country, category);
 
   return (
     <>
@@ -68,15 +71,13 @@ export default async function RankPage({ searchParams }: Props) {
           </>
         }
       />
-    <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div className="overlap-d">
+    <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 10 }}>
       <RankFilters key={rankQueryToSearch(q)} initial={q} countries={countries} categories={categories} loggedIn={!!session} />
-      </div>
 
       <AdSpot slot="rank_banner" lang={t.lang} />
 
-      <section className="card rise" style={{ overflow: 'hidden', animationDelay: '.1s' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid #EEF0F4' }}>
+      <section className="card" style={{ overflow: 'hidden' }}>
+        <div className="list-head">
           <span className="mute" style={{ fontSize: 13 }}>{t('{week} · 共 {n} 个', { week: week.label, n: num(result.total) })}</span>
           <SortBar sort={q.sort} exportQuery={qs} loggedIn={!!session} />
         </div>

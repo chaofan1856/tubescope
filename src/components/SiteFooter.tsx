@@ -8,9 +8,9 @@ export default function SiteFooter() {
     <footer className="site-footer">
       {/* 蜜罐：对人不可见、robots.txt 禁止抓取；访问它的程序会被临时封禁 */}
       <a href="/hp/links" className="hp-link" rel="nofollow" tabIndex={-1} aria-hidden="true">links</a>
-      <div className="wrap footer-grid" style={{ display: 'grid', gridTemplateColumns: '2fr repeat(3, minmax(0, 1fr))', gap: 32, paddingTop: 48, paddingBottom: 32 }}>
+      <div className="wrap footer-grid" style={{ display: 'grid', gridTemplateColumns: '2fr repeat(3, minmax(0, 1fr))', gap: 24, paddingTop: 32, paddingBottom: 24 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 360 }}>
-          <span className="logo" style={{ color: '#fff' }}>
+          <span className="logo">
             <LogoMark />
             TubeScope
           </span>
@@ -37,7 +37,7 @@ export default function SiteFooter() {
           <Link href="/advertise">{t('广告投放')}</Link>
         </div>
       </div>
-      <div className="wrap" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, paddingTop: 18, paddingBottom: 24, borderTop: '1px solid #262B3D', fontSize: 12, color: '#9AA1B4' }}>
+      <div className="wrap foot-bottom" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, paddingTop: 14, paddingBottom: 20, borderTop: '1px solid #E5E7EB', fontSize: 12 }}>
         <span>{t('数据来自 YouTube Data API 公开统计；订阅数为 3 位有效数字的公开值')}</span>
         <span>© {new Date().getFullYear()} TubeScope</span>
       </div>

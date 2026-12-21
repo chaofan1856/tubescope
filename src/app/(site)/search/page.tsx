@@ -10,6 +10,7 @@ import { RankRow } from '@/components/RankTable';
 import RankList from '@/components/RankList';
 import HomeHeroSearch from '@/components/HomeHeroSearch';
 import { getT } from '@/lib/i18n/server';
+import { localeOf } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function SearchPage({ searchParams }: Props) {
       {raw && (
         <section className="card rise" style={{ overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid #EEF0F4', flexWrap: 'wrap' }} className="mute">
-            <span>{t('找到 {n} 个频道，按订阅数排序').split('{n}').map((part, i) => (i ? [<b key={i} style={{ color: '#0E1222' }}>{result.total.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN')}</b>, part] : part))}</span>
+            <span>{t('找到 {n} 个频道，按订阅数排序').split('{n}').map((part, i) => (i ? [<b key={i} style={{ color: '#0E1222' }}>{result.total.toLocaleString(localeOf(t.lang))}</b>, part] : part))}</span>
             <span style={{ fontSize: 13 }}>
               {t('没找到？订阅 5 万以上的频道可以 {link}').split('{link}').map((part, i) => (i ? [<Link key={i} href={`/submit?url=${encodeURIComponent(raw)}`}>{t('提交收录')}</Link>, part] : part))}
             </span>

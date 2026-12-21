@@ -39,6 +39,9 @@ export default function RankFilters({ initial, countries, categories, loggedIn }
   const { message, modal } = App.useApp();
   const [q, setQ] = useState<RankQuery>(initial);
   const [open, setOpen] = useState(false);
+  // 已生效的数值 / 勾选类条件数量；有的话默认展开
+  const advanced = [initial.min != null || initial.max != null, initial.rate != null, initial.recent != null, initial.hideHidden, initial.newOnly, initial.chinese].filter(Boolean).length;
+  const [more, setMore] = useState(advanced > 0);
   const set = (patch: Partial<RankQuery>) => setQ((s) => ({ ...s, ...patch }));
   const apply = (next = q) => {
     setOpen(false);
@@ -144,22 +147,53 @@ export default function RankFilters({ initial, countries, categories, loggedIn }
 
   return (
     <>
-      <section className="card rise only-d" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }} aria-label={t('筛选')}>
-        {fields}
-        {chips}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18, paddingTop: 16, borderTop: '1px solid #EEF0F4' }}>
-          {checks}
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <Button type="link" onClick={save}>{t('保存筛选条件')}</Button>
-            <Button onClick={reset}>{t('重置')}</Button>
-            <Button type="primary" onClick={() => apply()}>{t('应用筛选')}</Button>
+      {/* 桌面端：紧凑工具栏，下拉选择立即生效；数值类条件收进「筛选条件」展开区 */}
+      <section className="card filter-bar only-d" aria-label={t('筛选')}>
+        <div className="fb-row">
+          <Select mode="multiple" allowClear maxTagCount="responsive" placeholder={t('全部国家')} value={q.country} onChange={(v) => apply({ ...q, country: v })} options={[...countries, { value: 'unknown', label: t('未知国家') }]} showSearch optionFilterProp="label" style={{ width: 220 }} />
+          <Select allowClear placeholder={t('全部分类')} value={q.cat || undefined} onChange={(v) => apply({ ...q, cat: v || '' })} options={categories} showSearch optionFilterProp="label" style={{ width: 190 }} />
+          <Select
+            placeholder={t('订阅区间')}
+            value={q.min === undefined && q.max === undefined ? q.range || '' : undefined}
+            onChange={(v) => apply({ ...q, range: v, min: undefined, max: undefined })}
+            options={SUB_RANGES.map((r) => ({ value: r.key, label: t(r.label) }))}
+            popupMatchSelectWidth={false}
+            style={{ width: 170 }}
+          />
+          <Select allowClear placeholder={t('全部语言')} value={q.lang || undefined} onChange={(v) => apply({ ...q, lang: v || '' })} options={LANGUAGES.map((l) => ({ value: l.key, label: t(l.label) }))} popupMatchSelectWidth={false} style={{ width: 150 }} />
+          <Badge count={advanced} size="small" color="#4F46E5">
+            <Button icon={<FilterOutlined />} type={more ? 'primary' : 'default'} ghost={more} onClick={() => setMore((m) => !m)}>
+              {t('筛选条件')}
+            </Button>
+          </Badge>
+          <div className="fb-right">
+            <Button type="link" size="small" onClick={save}>{t('保存筛选条件')}</Button>
+            <Button size="small" onClick={reset}>{t('重置')}</Button>
           </div>
+        </div>
+        {more && (
+          <div className="fb-more">
+            {fields}
+            <div className="fb-row">
+              {checks}
+              <Button type="primary" style={{ marginInlineStart: 'auto' }} onClick={() => apply()}>{t('应用筛选')}</Button>
+            </div>
+          </div>
+        )}
+        <div className="fb-chips">
+          <span className="fb-label">{t('热门国家')}</span>
+          <Tag.CheckableTag checked={!q.country.length} onChange={() => apply({ ...q, country: [] })}>{t('全部')}</Tag.CheckableTag>
+          {HOT_COUNTRIES.map((c) => (
+            <Tag.CheckableTag key={c} checked={q.country.includes(c)} onChange={() => toggleCountry(c)}>{name(c)}</Tag.CheckableTag>
+          ))}
+          <Tag.CheckableTag checked={q.country.includes('unknown')} onChange={() => toggleCountry('unknown')}>{t('未知国家')}</Tag.CheckableTag>
+          <Link href="/ai" className="fb-ai">{t('AI 专题 →')}</Link>
         </div>
       </section>
 
       {/* 移动端：筛选按钮 + 横滑快捷国家，完整条件放进底部抽屉 */}
       <section className="only-m" aria-label={t('筛选')} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Badge count={active} size="small" color="#2438E8">
+        <Badge count={active} size="small" color="#4F46E5">
           <Button icon={<FilterOutlined />} onClick={() => setOpen(true)}>{t('筛选')}</Button>
         </Badge>
         <div className="h-scroll" style={{ flex: 1, minWidth: 0 }}>

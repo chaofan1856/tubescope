@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Lang, translate } from '@/lib/i18n';
+import { Lang, translate, localeOf } from '@/lib/i18n';
 
 /** 横向条形列表：用于国家、分类、订阅层级的分布 */
 export default function BarList({ items, color = '#2438E8', lang = 'zh' }: { items: { label: string; value: number; href?: string }[]; color?: string; lang?: Lang }) {
@@ -15,7 +15,7 @@ export default function BarList({ items, color = '#2438E8', lang = 'zh' }: { ite
               <span className="grow" style={{ display: 'block', height: '100%', width: `${Math.max(1, (it.value / max) * 100)}%`, background: color, borderRadius: 5, animationDelay: `${idx * 0.04}s` }} />
             </span>
             <span className="num" style={{ textAlign: 'right' }}>
-              <b>{it.value.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN')}</b>
+              <b>{it.value.toLocaleString(localeOf(lang))}</b>
               <span className="mute" style={{ fontSize: 12, marginLeft: 6 }}>{((it.value / total) * 100).toFixed(1)}%</span>
             </span>
           </div>

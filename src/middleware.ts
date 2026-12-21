@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySession } from './lib/token';
 import { checkRequest, requestIp } from './lib/guard';
-const LANG_COOKIE = 'ts_lang'; // 与 lib/i18n 中一致；不直接引入，避免把词典打进 middleware
+import { LANG_COOKIE, isLang } from './lib/i18n'; // index 不引入词典，可以放心在 middleware 里用
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -33,6 +33,13 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // 后台固定中文、从左到右；告诉根布局不要按访客语言设置 <html lang dir>
+  if (pathname.startsWith('/admin')) {
+    const h = new Headers(req.headers);
+    h.set('x-ts-admin', '1');
+    return NextResponse.next({ request: { headers: h } });
+  }
+
   if (pathname.startsWith('/account') || pathname.startsWith('/submit')) {
     if (!session) {
       const url = req.nextUrl.clone();
@@ -41,9 +48,9 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(url);
     }
   }
-  // ?hl=en / ?hl=zh：写入语言 cookie，并让本次请求立即生效（便于分享和搜索引擎抓取英文页）
+  // ?hl=en / ?hl=es 等：写入语言 cookie，并让本次请求立即生效（便于分享和搜索引擎抓取英文页）
   const lang = req.nextUrl.searchParams.get('hl');
-  if ((lang === 'zh' || lang === 'en') && !isApi) {
+  if (isLang(lang) && !isApi) {
     const h = new Headers(req.headers);
     const others = (req.headers.get('cookie') || '').split(/;\s*/).filter((c) => c && !c.startsWith(`${LANG_COOKIE}=`));
     h.set('cookie', [...others, `${LANG_COOKIE}=${lang}`].join('; '));

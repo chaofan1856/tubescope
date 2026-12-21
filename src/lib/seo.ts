@@ -3,6 +3,7 @@ import { db } from './db';
 import { cdb } from './cache';
 import { getSeo } from './settings';
 import { getLang } from './i18n/server';
+import { hasEntry, langInfo, LANGS, translate, type Lang } from './i18n';
 
 export const PAGE_TYPES: { key: string; name: string; vars: string[] }[] = [
   { key: 'home', name: '首页', vars: ['siteName'] },
@@ -30,22 +31,9 @@ export const SEO_TEMPLATE_DEFAULTS: Record<string, { title: string; description:
   topIndex: { title: 'YouTube 博主榜单大全：按国家、分类、语言 - {siteName}', description: '按国家、分类、语言以及国家 × 分类组合浏览 YouTube 博主排行榜，每周更新。' }
 };
 
-// 英文界面固定用这套模板（后台可编辑的 SeoTemplate 是中文）
-export const SEO_TEMPLATE_DEFAULTS_EN: Record<string, { title: string; description: string; noindex?: boolean }> = {
-  home: { title: '{siteName} - Global YouTube Creator Rankings & Growth Stats', description: 'Rank YouTube channels with 50K+ subscribers worldwide by country, category and subscriber tier. Subscriber and view growth updated weekly.' },
-  rank: { title: 'Top {country} {category} YouTube Channels ({week}) - {siteName}', description: '{country} {category} YouTube channels ranked by subscribers, with weekly growth and 12-week trends. Updated every Monday.' },
-  channel: { title: '{channel}: {subscribers} Subscribers, Rankings & Growth - {siteName}', description: '{channel} ({country} · {category}) has {subscribers} subscribers. See weekly subscriber and view growth and rankings across every dimension.' },
-  ai: { title: 'Top AI YouTube Creators ({week}) - {siteName}', description: 'Rankings of AI YouTube creators with 50K+ subscribers across AI news, tool reviews, coding, paper explainers and more. Updated weekly.' },
-  chinese: { title: 'Top Chinese-language YouTube Creators ({week}) - {siteName}', description: 'Rankings of Chinese-language YouTube creators with 50K+ subscribers, by region: mainland China, Taiwan, Hong Kong, Malaysia, Singapore and more. Updated weekly.' },
-  distribution: { title: 'YouTube Creator Distribution Stats - {siteName}', description: 'How YouTube channels worldwide are distributed by subscriber tier, country and category.' },
-  search: { title: 'Search "{q}" - {siteName}', description: 'Search YouTube channels on {siteName}.', noindex: true },
-  advertise: { title: 'Advertise - {siteName}', description: 'Advertise on {siteName}: below-nav banner, channel page slots and topic sponsorships, reaching marketers, brands and creators who follow YouTube creator data.' },
-  top: { title: 'Top 100 {topic} YouTube Channels{place} ({week}) - {siteName}', description: 'The most-subscribed {topic} YouTube channels{place}: {n} channels with 50K+ subscribers tracked, {subs} subscribers combined. Subscriber counts and growth updated every Monday.' },
-  topIndex: { title: 'All YouTube Channel Rankings by Country, Category & Language - {siteName}', description: 'Browse YouTube channel rankings by country, category, language and country × category. Updated weekly.' }
-};
 
-/** 给路径追加 hl=zh|en（middleware 会把 ?hl= 写入语言 cookie） */
-function withLang(path: string, lang: 'zh' | 'en') {
+/** 给路径追加 hl=xx（middleware 会把 ?hl= 写入语言 cookie） */
+function withLang(path: string, lang: Lang) {
   const [base, hash] = path.split('#');
   const url = base + (base.includes('?') ? '&' : '?') + `hl=${lang}`;
   return hash !== undefined ? `${url}#${hash}` : url;
@@ -55,20 +43,36 @@ function fill(tpl: string, vars: Record<string, string | undefined>) {
   return tpl.replace(/\{(\w+)\}/g, (_m, k) => vars[k] ?? '').replace(/\s{2,}/g, ' ').trim();
 }
 
+/** 非中文界面的 SEO 模板来自各语言词典的 @seo.<pageType>.title/description（缺失时回退英文） */
+function langTemplate(lang: Lang, pageType: string) {
+  const key = `@seo.${pageType}.title`;
+  if (!hasEntry('en', key)) return null;
+  return { title: translate(lang, key), description: translate(lang, `@seo.${pageType}.description`), noindex: SEO_TEMPLATE_DEFAULTS[pageType]?.noindex };
+}
+
 export async function pageMeta(pageType: string, vars: Record<string, string | undefined> = {}, path?: string, opts: { noindex?: boolean } = {}): Promise<Metadata> {
   const seo = await getSeo();
   const lang = getLang();
-  const row = lang === 'en' ? null : await cdb.seoTemplate.findUnique({ where: { pageType } }).catch(() => null);
-  const t = row ?? (lang === 'en' ? SEO_TEMPLATE_DEFAULTS_EN : SEO_TEMPLATE_DEFAULTS)[pageType] ?? { title: '{siteName}', description: seo.defaultDescription };
+  // 后台可编辑的 SeoTemplate 是中文，只用于中文界面
+  const row = lang === 'zh' ? await cdb.seoTemplate.findUnique({ where: { pageType } }).catch(() => null) : null;
+  const t = row ?? (lang === 'zh' ? SEO_TEMPLATE_DEFAULTS[pageType] : langTemplate(lang, pageType)) ?? { title: '{siteName}', description: seo.defaultDescription };
   const all = { siteName: seo.siteName, ...vars };
   const title = fill(t.title, all);
-  const description = fill(t.description, all) || seo.defaultDescription;
+  const description = fill(t.description, all) || (lang === 'zh' ? seo.defaultDescription : translate(lang, '@seo.home.description'));
   return {
     title: { absolute: title },
     description,
     robots: t.noindex || opts.noindex ? { index: false, follow: true } : undefined,
-    // 每个语言版本以自己为 canonical：中文是不带参数的网址（无 cookie 的爬虫看到的就是中文），英文带 ?hl=en
-    alternates: path ? { canonical: lang === 'en' ? withLang(path, 'en') : path, languages: { 'zh-CN': path, en: withLang(path, 'en'), 'x-default': path } } : undefined,
-    openGraph: { title, description, siteName: seo.siteName, type: 'website', locale: lang === 'en' ? 'en_US' : 'zh_CN', images: seo.ogImage ? [seo.ogImage] : undefined }
+    // 每个语言版本以自己为 canonical：中文是不带参数的网址（无 cookie 的爬虫看到的就是中文），其他语言带 ?hl=xx
+    alternates: path ? { canonical: lang === 'zh' ? path : withLang(path, lang), languages: hreflangs(path) } : undefined,
+    openGraph: { title, description, siteName: seo.siteName, type: 'website', locale: langInfo(lang).og, alternateLocale: LANGS.filter((l) => l.code !== lang).map((l) => l.og), images: seo.ogImage ? [seo.ogImage] : undefined }
   };
+}
+
+/** hreflang：每种语言一个网址，x-default 指向中文（不带参数） */
+export function hreflangs(path: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const l of LANGS) out[l.code === 'zh' ? 'zh-CN' : l.code] = l.code === 'zh' ? path : withLang(path, l.code);
+  out['x-default'] = path;
+  return out;
 }

@@ -37,7 +37,7 @@ function num(v: string | string[] | undefined) {
 export function parseRankQuery(sp: SP, extra: Partial<RankQuery> = {}): RankQuery {
   const c = one(sp.country);
   return {
-    country: c ? c.split(',').filter(Boolean) : [],
+    country: c ? c.split(',').filter(Boolean).map((x) => (x.toLowerCase() === 'unknown' ? 'unknown' : x.toUpperCase())) : [],
     cat: one(sp.cat) || '',
     range: one(sp.range) || '',
     min: num(sp.min),

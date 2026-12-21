@@ -14,6 +14,7 @@ import ParamTabs from '@/components/ParamTabs';
 import TopicSwitch from '@/components/TopicSwitch';
 import CountUp from '@/components/CountUp';
 import AdSpot from '@/components/Ad';
+import { localeOf } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ export default async function ChinesePage({ searchParams }: Props) {
     else counts.other += g._count;
   }
   const regions = byCountry.filter((g) => g.countryCode).length;
-  const num = (n: number) => n.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN');
+  const num = (n: number) => n.toLocaleString(localeOf(t.lang));
 
   return (
     <>
@@ -65,7 +66,7 @@ export default async function ChinesePage({ searchParams }: Props) {
             ].map(([a, b]) => (
               <div key={a as string}>
                 <div style={{ fontSize: 13, color: '#9AA1B4' }}>{a}</div>
-                <div style={{ fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap' }}><CountUp value={b as number} locale={t.lang === 'en' ? 'en-US' : 'zh-CN'} /></div>
+                <div style={{ fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap' }}><CountUp value={b as number} locale={localeOf(t.lang)} /></div>
               </div>
             ))}
           </div>

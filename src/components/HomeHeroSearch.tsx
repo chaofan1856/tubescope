@@ -17,7 +17,7 @@ export default function HomeHeroSearch() {
         e.preventDefault();
         go();
       }}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, height: 64, padding: '0 8px 0 20px', borderRadius: 18, background: '#fff', boxShadow: '0 24px 48px -20px rgba(8,14,80,.55)', color: '#6B7285', maxWidth: 600 }}
+      className="hero-search"
     >
       <SearchOutlined />
       <input
@@ -28,7 +28,7 @@ export default function HomeHeroSearch() {
         placeholder={t('搜索频道名、@handle 或粘贴频道链接')}
         style={{ flex: 1, minWidth: 0, border: 0, outline: 0, font: 'inherit', fontSize: 16, color: '#0E1222', background: 'none' }}
       />
-      <Button htmlType="submit" type="primary" size="large" style={{ background: '#FF5A36', height: 48, borderRadius: 13, paddingInline: 24 }}>
+      <Button htmlType="submit" type="primary" style={{ height: 40, borderRadius: 10, paddingInline: 22 }}>
         {t('搜索')}
       </Button>
     </form>

@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { cdb } from './cache';
 import { LANGUAGES, PAGE_SIZE } from './constants';
-import { categoryLabel, countryLabel, Lang } from './i18n';
+import { categoryLabel, countryLabel, hasEntry, langInfo, Lang, tidy, translate } from './i18n';
 import { topList } from './lists';
 
 // 长尾榜单页：/top/country/jp、/top/category/gaming、/top/country/jp/gaming、/top/language/ja
@@ -70,12 +70,13 @@ export async function resolveSpec(spec: TopSpec): Promise<Resolved | null> {
   };
 }
 
-let langNames: Intl.DisplayNames | null = null;
+const langNames = new Map<Lang, Intl.DisplayNames>();
 export function languageLabel(code: string, lang: Lang): string {
   if (lang === 'zh') return LANGUAGES.find((l) => l.key === code)?.label || code;
   try {
-    langNames ??= new Intl.DisplayNames(['en'], { type: 'language' });
-    return langNames.of(code) || code;
+    let dn = langNames.get(lang);
+    if (!dn) langNames.set(lang, (dn = new Intl.DisplayNames([langInfo(lang).locale, 'en'], { type: 'language' })));
+    return dn.of(code) || code;
   } catch {
     return code;
   }
@@ -90,10 +91,25 @@ export function topLabels(r: Resolved, lang: Lang) {
   const country = r.country ? countryLabel(r.country.code, r.country.name, lang) : '';
   const cat = r.category ? categoryLabel(r.category, lang) : '';
   const language = r.language ? languageLabel(r.language, lang) : '';
-  if (lang === 'en') {
-    return { place: country ? ` in ${country}` : '', topic: cat || (language ? `${language}-language` : ''), country, cat, language };
-  }
-  return { place: country, topic: cat ? `${cat}类` : language, country, cat, language };
+  // 拼接方式由各语言词典里的 @top.* 模板决定（中文见 i18n/zh.ts）
+  // 只有国家、没有主题时，有的语言需要另一种写法（如俄语去掉破折号），用 @top.placeOnly
+  const placeKey = !cat && !language && hasEntry(lang, '@top.placeOnly') ? '@top.placeOnly' : '@top.place';
+  const place = country ? translate(lang, placeKey, { country }) : '';
+  const topic = cat ? translate(lang, '@top.topicCat', { cat }) : language ? translate(lang, '@top.topicLang', { language }) : '';
+  return { place, topic, country, cat, language };
+}
+
+/**
+ * 排行榜页 / 同类频道的标题：非中文语言复用长尾榜单页的标题模板（{place}{topic}），
+ * 国家或分类为空时也能拼成通顺的句子；中文沿用「{country}{category}YouTube 频道排行榜」。
+ */
+export function rankHeading(lang: Lang, country: string, category: string): string {
+  if (lang === 'zh') return tidy(translate(lang, '@rank.title', { country, category }));
+  const topic = category ? translate(lang, '@top.topicCat', { cat: category }) : '';
+  const placeKey = !category && hasEntry(lang, '@top.placeOnly') ? '@top.placeOnly' : '@top.place';
+  const place = country ? translate(lang, placeKey, { country }) : '';
+  // 没有国家和分类时，去掉模板末尾悬空的冒号（如俄语「Топ YouTube-каналов:」）
+  return tidy(translate(lang, '{place}{topic} YouTube 博主排行榜', { place, topic })).replace(/\s*[:：]$/, '');
 }
 
 export function topWhere(r: Resolved): Prisma.ChannelWhereInput {

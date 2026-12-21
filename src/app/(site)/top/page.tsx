@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { pageMeta } from '@/lib/seo';
 import { getT } from '@/lib/i18n/server';
-import { categoryLabel, countryLabel } from '@/lib/i18n';
+import { categoryLabel, countryLabel, localeOf } from '@/lib/i18n';
 import { languageLabel, topIndex, TOP_INDEX_MIN } from '@/lib/top';
 import PageHead from '@/components/PageHead';
 
@@ -14,7 +14,7 @@ export async function generateMetadata() {
 export default async function TopIndexPage() {
   const t = getT();
   const lang = t.lang;
-  const loc = lang === 'en' ? 'en-US' : 'zh-CN';
+  const loc = localeOf(lang);
   const ix = await topIndex();
   const num = (n: number) => n.toLocaleString(loc);
   const tops = ix.categories.filter((c) => !c.parentId);

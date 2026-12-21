@@ -14,6 +14,7 @@ import TopicSwitch from '@/components/TopicSwitch';
 import CountUp from '@/components/CountUp';
 import { getT } from '@/lib/i18n/server';
 import AdSpot from '@/components/Ad';
+import { localeOf } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function AiPage({ searchParams }: Props) {
             ].map(([a, b]) => (
               <div key={a as string}>
                 <div style={{ fontSize: 13, color: '#9AA1B4' }}>{a}</div>
-                <div style={{ fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap' }}><CountUp value={b as number} locale={t.lang === 'en' ? 'en-US' : 'zh-CN'} /></div>
+                <div style={{ fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap' }}><CountUp value={b as number} locale={localeOf(t.lang)} /></div>
               </div>
             ))}
           </div>
@@ -68,7 +69,7 @@ export default async function AiPage({ searchParams }: Props) {
         <AdSpot slot="ai_banner" lang={t.lang} />
         <section className="card rise" style={{ overflow: 'hidden' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid #EEF0F4' }}>
-            <span className="mute" style={{ fontSize: 13 }}>{t('{week} · 共 {n} 个', { week: week.label, n: result.total.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN') })}</span>
+            <span className="mute" style={{ fontSize: 13 }}>{t('{week} · 共 {n} 个', { week: week.label, n: result.total.toLocaleString(localeOf(t.lang)) })}</span>
             <SortBar sort={q.sort} exportQuery={qs} loggedIn={!!session} />
           </div>
           <RankList key={qs} initial={plain(result.rows) as RankRow[]} total={result.total} query={qs} favorites={favs} loggedIn={!!session} mode="ai" />

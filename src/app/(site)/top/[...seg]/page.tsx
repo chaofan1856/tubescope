@@ -16,6 +16,7 @@ import PageHead from '@/components/PageHead';
 import RankTable from '@/components/RankTable';
 import RankList from '@/components/RankList';
 import AdSpot from '@/components/Ad';
+import { localeOf } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props) {
   const [week, agg] = await Promise.all([latestWeekLabel(), cdb.channel.aggregate({ where, _count: true, _sum: { subscriberCount: true } })]);
   return pageMeta(
     'top',
-    { place, topic, week: week.label, n: agg._count.toLocaleString(t.lang === 'en' ? 'en-US' : 'zh-CN'), subs: agg._sum.subscriberCount ? fmtCount(agg._sum.subscriberCount, t.lang) : '—' },
+    { place, topic, week: week.label, n: agg._count.toLocaleString(localeOf(t.lang)), subs: agg._sum.subscriberCount ? fmtCount(agg._sum.subscriberCount, t.lang) : '—' },
     topPath(r.spec),
     { noindex: agg._count < TOP_INDEX_MIN }
   );
@@ -46,7 +47,7 @@ export default async function TopPage({ params }: Props) {
   if (!r) notFound();
   const t = getT();
   const lang = t.lang;
-  const loc = lang === 'en' ? 'en-US' : 'zh-CN';
+  const loc = localeOf(lang);
   const [session, week, seo, data] = await Promise.all([getSession(), latestWeekLabel(), getSeo(), topPageData(r, lang)]);
   const { stats: s, rows, growth, related } = data;
   if (s.n === 0) {
@@ -154,7 +155,7 @@ export default async function TopPage({ params }: Props) {
 
         {summary.length > 1 && (
           <section className="card panel rise">
-            <p style={{ margin: 0, lineHeight: 1.85, color: '#3A4154' }}>{summary.slice(1).join(lang === 'en' ? ' ' : '')}</p>
+            <p style={{ margin: 0, lineHeight: 1.85, color: '#3A4154' }}>{summary.slice(1).join(t('@summary.join'))}</p>
           </section>
         )}
 

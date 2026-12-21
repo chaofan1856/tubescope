@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { cache } from 'react';
 import { SESSION_COOKIE, Session, signSession, verifySession } from './token';
 import { db } from './db';
-import { translate } from './i18n';
+import { translate, type Lang } from './i18n';
 import { getLang } from './i18n/server';
 import { cached } from './cache';
 
@@ -45,7 +45,7 @@ export class HttpError extends Error {
 }
 
 function tr(msg: string, vars?: Record<string, string | number>) {
-  let lang: 'zh' | 'en' = 'zh';
+  let lang: Lang = 'zh';
   try {
     lang = getLang();
   } catch {}

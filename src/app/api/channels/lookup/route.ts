@@ -11,7 +11,7 @@ export const GET = api(async (req: Request) => {
   const s = await requireUser();
   const q = (new URL(req.url).searchParams.get('q') || '').slice(0, 300);
   const p = parseChannelInput(q);
-  if (!p) return { found: 'none', message: '无法识别，请粘贴频道主页链接或 @handle' };
+  if (!p) return { found: 'none', message: getT()('无法识别，请粘贴频道主页链接或 @handle') };
   const hit = await db.channel.findFirst({
     where: p.youtubeId ? { youtubeId: p.youtubeId } : { handle: { equals: p.handle, mode: 'insensitive' } },
     select: { id: true, title: true, handle: true, subscriberCount: true, thumbnailUrl: true }

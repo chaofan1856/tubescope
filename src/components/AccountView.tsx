@@ -95,7 +95,7 @@ export default function AccountView({ user, favorites, filters, submissions }: {
                     { title: t('类型'), dataIndex: 'type', width: 80, render: (v) => t(TYPE[v] || v) },
                     { title: t('频道'), dataIndex: 'channelUrl', ellipsis: true },
                     { title: t('状态'), dataIndex: 'status', width: 100, render: (s) => <Tag color={STATUS[s][1]}>{t(STATUS[s][0])}</Tag> },
-                    { title: t('审核说明'), dataIndex: 'reviewNote', render: (v) => v || '—' },
+                    { title: t('审核说明'), dataIndex: 'reviewNote', render: (v) => (v ? t(v) : '—') },
                     { title: t('提交时间'), dataIndex: 'createdAt', width: 120, render: (d) => fmtDate(d) }
                   ]}
                 />

@@ -84,7 +84,7 @@ export default function TrendChart({ points }: { points: Point[] }) {
       <div style={{ minHeight: 22, fontSize: 13 }} className="mute">
         {h ? (
           <>
-            {h.week}{lang === 'en' ? ': ' : '：'}<b style={{ color: '#0E1222' }}>{fmtCount(h[metric], lang)}</b>
+            {h.week}{t('@colon')}<b style={{ color: '#0E1222' }}>{fmtCount(h[metric], lang)}</b>
             {prev && prev[metric] !== null && <span style={{ marginLeft: 8 }}>{t('较上周 {n}', { n: fmtGrowth((h[metric] as number) - (prev[metric] as number), lang) })}</span>}
           </>
         ) : (

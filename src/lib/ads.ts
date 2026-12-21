@@ -41,11 +41,12 @@ async function enabledAds(): Promise<LiveAd[]> {
   return ads;
 }
 
-/** 取某个广告位当前在投的一条广告（多条时按权重随机轮播），没有则返回 null */
+/** 取某个广告位当前在投的一条广告（多条时按权重随机轮播），没有则返回 null。
+ *  广告语言只分中文 / 英文：投给英文的广告也展示给其他外语访客 */
 export async function pickAd(slot: AdSlotKey, lang: string): Promise<LiveAd | null> {
   const now = Date.now();
   const list = (await enabledAds()).filter(
-    (a) => a.slot === slot && (a.lang === 'all' || a.lang === lang) && a.startAt.getTime() <= now && (!a.endAt || a.endAt.getTime() > now)
+    (a) => a.slot === slot && (a.lang === 'all' || a.lang === lang || (a.lang === 'en' && lang !== 'zh')) && a.startAt.getTime() <= now && (!a.endAt || a.endAt.getTime() > now)
   );
   if (!list.length) return null;
   const total = list.reduce((s, a) => s + Math.max(1, a.weight), 0);
