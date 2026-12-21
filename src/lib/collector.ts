@@ -46,6 +46,8 @@ export async function runCollect(opts: { trigger?: 'schedule' | 'manual'; log?: 
   }
   let quota = 0;
   let updated = 0;
+  let failedBatches = 0;
+  let failedChannels = 0;
 
   try {
     if (!key) throw new Error('未配置 YOUTUBE_API_KEY');
@@ -53,7 +55,10 @@ export async function runCollect(opts: { trigger?: 'schedule' | 'manual'; log?: 
 
     // 1. 用 handle 补齐缺少 youtubeId 的频道（手工录入、样例数据）
     const noId = await db.channel.findMany({ where: { youtubeId: null, handle: { not: null }, status: { not: 'REMOVED' } }, select: { id: true, handle: true } });
-    for (const c of noId) {
+    for (let k = 0; k < noId.length; k++) {
+      const c = noId[k];
+      // 每 20 个更新一次心跳，避免长时间解析被误判为僵尸任务
+      if (k % 20 === 0) await db.collectionJob.update({ where: { id: job.id }, data: { heartbeatAt: new Date(), quotaUsed: quota } });
       try {
         quota += 1;
         const yt = await fetchChannelByHandle(c.handle!, key);
@@ -69,6 +74,8 @@ export async function runCollect(opts: { trigger?: 'schedule' | 'manual'; log?: 
         await db.channel.update({ where: { id: c.id }, data: { youtubeId: yt.youtubeId } });
       } catch (e: any) {
         log(`解析 ${c.handle} 失败：${e.message}`);
+        // 配额用完：后面的请求都会失败，直接结束任务
+        if (/quota/i.test(e.message)) throw e;
       }
     }
 
@@ -91,6 +98,13 @@ export async function runCollect(opts: { trigger?: 'schedule' | 'manual'; log?: 
       } catch (e: any) {
         log(`第 ${i / 50 + 1} 批失败：${e.message}`);
         if (/quota/i.test(e.message)) throw e;
+        // 这批频道本周没有新数据：清空增长字段，不能把上周的增长当成本周的展示
+        failedBatches++;
+        failedChannels += batch.length;
+        await db.channel.updateMany({
+          where: { id: { in: batch.map((b) => b.id) } },
+          data: { weeklySubGrowth: null, weeklyGrowthRate: null, fourWeekSubGrowth: null, weeklyViewGrowth: null, recentVideos: null }
+        });
         continue;
       }
       const byYt = new Map(items.map((it) => [it.youtubeId, it]));
@@ -175,7 +189,17 @@ export async function runCollect(opts: { trigger?: 'schedule' | 'manual'; log?: 
       WHERE c.id = r.id`;
     await db.$executeRaw`UPDATE "Channel" SET "rankGlobal" = NULL WHERE status <> 'ACTIVE' OR "subscriberCount" IS NULL`;
 
-    await db.collectionJob.update({ where: { id: job.id }, data: { status: 'success', channelsUpdated: updated, quotaUsed: quota, finishedAt: new Date() } });
+    // 有批次失败时标记为「部分失败」，并说明影响范围
+    await db.collectionJob.update({
+      where: { id: job.id },
+      data: {
+        status: failedBatches ? 'partial' : 'success',
+        error: failedBatches ? `${failedBatches} 批请求失败，${failedChannels} 个频道本周未更新（增长数据已清空，下次采集会重试）` : null,
+        channelsUpdated: updated,
+        quotaUsed: quota,
+        finishedAt: new Date()
+      }
+    });
     invalidateAll();
     log(`完成：更新 ${updated} 个频道，消耗配额约 ${quota}`);
     return { jobId: job.id, updated, quota };

@@ -13,6 +13,14 @@ const GAP_MS = 600;
 
 export async function runDigest(log: (m: string) => void = console.log) {
   const week = isoWeek().key;
+  // 每周只发一次：用唯一的设置项当锁，防止定时任务和后台手动触发（或重复点击）给用户重复发信
+  const lockKey = `digest:${week}`;
+  try {
+    await db.setting.create({ data: { key: lockKey, value: { startedAt: new Date().toISOString() } } });
+  } catch (e: any) {
+    if (e?.code === 'P2002') throw new Error(`本周（${week}）的周报已经发送过或正在发送`);
+    throw e;
+  }
   const [cfg, seo] = await Promise.all([getResendConfig(), getSeo()]);
   const base = seo.siteUrl.replace(/\/$/, '');
   const users = await db.user.findMany({
@@ -40,6 +48,7 @@ export async function runDigest(log: (m: string) => void = console.log) {
     else log(`周报发送失败：${u.email} ${'error' in r ? r.error : ''}`);
     await sleep(GAP_MS);
   }
+  await db.setting.update({ where: { key: lockKey }, data: { value: { users: users.length, sent, finishedAt: new Date().toISOString() } } }).catch(() => {});
   log(`周报：${users.length} 个用户，成功 ${sent}`);
   return { users: users.length, sent };
 }

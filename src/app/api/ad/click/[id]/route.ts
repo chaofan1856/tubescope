@@ -9,7 +9,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   const ad = await db.ad.findUnique({ where: { id: params.id }, select: { id: true, linkUrl: true } }).catch(() => null);
   if (!ad) return NextResponse.redirect(new URL('/', req.url), 302);
   if (hit(`adclick:${clientIp()}:${ad.id}`, 1, 30_000)) {
-    await db.ad.update({ where: { id: ad.id }, data: { clicks: { increment: 1 } } }).catch(() => {});
+    // 只给正在投放的广告计数
+    await db.ad.updateMany({ where: { id: ad.id, enabled: true, startAt: { lte: new Date() }, OR: [{ endAt: null }, { endAt: { gt: new Date() } }] }, data: { clicks: { increment: 1 } } }).catch(() => {});
   }
   return NextResponse.redirect(ad.linkUrl, { status: 302, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }

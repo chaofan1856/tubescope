@@ -8,12 +8,14 @@ export function fmtCount(n: Num, lang: 'zh' | 'en' = 'zh'): string {
   const abs = Math.abs(v);
   if (lang === 'en') {
     const short = (x: number, unit: string) => `${x >= 100 ? Math.round(x) : x.toFixed(x >= 10 ? 1 : 2).replace(/\.?0+$/, '')}${unit}`;
-    if (abs >= 1e9) return short(v / 1e9, 'B');
-    if (abs >= 1e6) return short(v / 1e6, 'M');
+    // 阈值按四舍五入后的结果判断，避免出现 1000K、1000M
+    if (abs >= 999_500_000) return short(v / 1e9, 'B');
+    if (abs >= 999_500) return short(v / 1e6, 'M');
     if (abs >= 1e4) return short(v / 1e3, 'K');
     return v.toLocaleString('en-US');
   }
-  if (abs >= 1e8) return `${(v / 1e8).toFixed(2)} 亿`;
+  // 99,995,000 以上按亿显示，避免出现「10,000 万」
+  if (abs >= 99_995_000) return `${(v / 1e8).toFixed(2)} 亿`;
   if (abs >= 1e6) return `${Math.round(v / 1e4).toLocaleString('zh-CN')} 万`;
   if (abs >= 1e4) return `${(v / 1e4).toFixed(1).replace(/\.0$/, '')} 万`;
   return v.toLocaleString('zh-CN');

@@ -54,7 +54,9 @@ export const POST = api(async (req: Request, { params }: { params: { id: string 
           const yt = (await fetchChannelsByIds([ch.youtubeId], key))[0];
           if (!yt || !payload.claimCode || !yt.description.includes(payload.claimCode)) throw new HttpError(400, `频道简介中没有找到认领码 ${payload.claimCode || ''}，请让用户添加后再审核`);
         }
-        await db.channel.update({ where: { id: channelId }, data: { claimedById: sub.userId, claimedAt: new Date() } });
+        // 条件更新：两个用户的认领同时被通过时，只有一个能成功
+        const claimed = await db.channel.updateMany({ where: { id: channelId, OR: [{ claimedById: null }, { claimedById: sub.userId }] }, data: { claimedById: sub.userId, claimedAt: new Date() } });
+        if (!claimed.count) throw new HttpError(409, '该频道已被其他用户认领');
         await audit(s.uid, 'claim', 'channel', channelId, { claimedById: ch.claimedById }, { claimedById: sub.userId });
       }
     }

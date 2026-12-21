@@ -9,7 +9,8 @@ export async function POST(req: Request) {
     const body = JSON.parse(await req.text());
     const ids = Array.isArray(body?.ids) ? Array.from(new Set(body.ids.filter((x: unknown) => typeof x === 'string' && x.length <= 40))).slice(0, 8) : [];
     if (ids.length && hit('adimp:' + clientIp(), 120, 60_000)) {
-      await db.ad.updateMany({ where: { id: { in: ids as string[] } }, data: { impressions: { increment: 1 } } });
+      // 只给正在投放的广告计数
+      await db.ad.updateMany({ where: { id: { in: ids as string[] }, enabled: true, startAt: { lte: new Date() }, OR: [{ endAt: null }, { endAt: { gt: new Date() } }] }, data: { impressions: { increment: 1 } } });
     }
   } catch {}
   return new Response(null, { status: 204 });

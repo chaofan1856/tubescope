@@ -10,6 +10,15 @@ import { useT } from './LangProvider';
 const TYPE: Record<string, string> = { ADD: '收录', CLAIM: '认领', CORRECTION: '纠错' };
 const STATUS: Record<string, [string, string]> = { PENDING: ['审核中', 'processing'], APPROVED: ['已通过', 'success'], REJECTED: ['未通过', 'error'] };
 
+// 保存的筛选条件可能含非法的 % 编码，解码失败时原样显示，不能让整个页面崩溃
+function safeDecode(s: string) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 export default function AccountView({ user, favorites, filters, submissions }: { user: any; favorites: RankRow[]; filters: any[]; submissions: any[] }) {
   const router = useRouter();
   const { message } = App.useApp();
@@ -66,7 +75,7 @@ export default function AccountView({ user, favorites, filters, submissions }: {
                   dataSource={filters}
                   renderItem={(f) => (
                     <List.Item actions={[<Link key="o" href={`/rank?${f.query}`}>{t('打开')}</Link>, <a key="d" onClick={() => removeFilter(f.id)}>{t('删除')}</a>]}>
-                      <List.Item.Meta title={f.name} description={<code style={{ fontSize: 12 }}>{decodeURIComponent(f.query) || t('（全部）')}</code>} />
+                      <List.Item.Meta title={f.name} description={<code style={{ fontSize: 12 }}>{safeDecode(f.query) || t('（全部）')}</code>} />
                     </List.Item>
                   )}
                 />

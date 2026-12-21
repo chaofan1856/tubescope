@@ -34,7 +34,9 @@ async function enabledAds(): Promise<LiveAd[]> {
       where: { enabled: true, OR: [{ endAt: null }, { endAt: { gt: now } }] },
       select: { id: true, slot: true, title: true, subtitle: true, cta: true, advertiser: true, imageId: true, mobileImageId: true, lang: true, weight: true, startAt: true, endAt: true }
     })
-    .catch(() => [] as LiveAd[]);
+    .catch(() => null);
+  // 查询失败时不缓存，下次请求重试（沿用上一次的缓存，没有则显示占位）
+  if (!ads) return cache?.ads ?? [];
   cache = { at: Date.now(), ads };
   return ads;
 }

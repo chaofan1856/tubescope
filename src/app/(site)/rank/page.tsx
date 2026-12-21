@@ -33,7 +33,10 @@ export async function generateMetadata({ searchParams }: Props) {
   const week = await latestWeekLabel();
   const meta = await pageMeta('rank', { country, category, week: week.label }, '/rank' + (q.cat ? `?cat=${q.cat}` : q.country.length === 1 ? `?country=${q.country[0]}` : ''));
   // 带复杂筛选、翻页、排序的组合页不收录，避免重复内容
-  const complex = q.sort !== 'subs' || q.country.length > 1 || (q.country.length && q.cat) || q.min !== undefined || q.rate !== undefined || q.q;
+  // 只有「无参数」「单个分类」「单个国家」三种页面收录；其他任何参数（hl 除外）都 noindex
+  const keys = Object.keys(searchParams).filter((k) => k !== 'hl' && searchParams[k] !== undefined && searchParams[k] !== '');
+  const simple = keys.length === 0 || (keys.length === 1 && ((keys[0] === 'cat' && !!q.cat) || (keys[0] === 'country' && q.country.length === 1)));
+  const complex = !simple;
   return complex ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
@@ -67,7 +70,7 @@ export default async function RankPage({ searchParams }: Props) {
       />
     <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div className="overlap-d">
-      <RankFilters initial={q} countries={countries} categories={categories} loggedIn={!!session} />
+      <RankFilters key={rankQueryToSearch(q)} initial={q} countries={countries} categories={categories} loggedIn={!!session} />
       </div>
 
       <AdSpot slot="rank_banner" lang={t.lang} />

@@ -14,7 +14,7 @@ export const AdBody = z
     imageId: opt(40),
     mobileImageId: opt(40),
     lang: z.enum(['all', 'zh', 'en']).default('all'),
-    weight: z.number().int().min(1).max(100).default(1),
+    weight: z.number().int().min(1, "权重最小为 1").max(100, "权重最大为 100").nullish().transform((v) => v ?? 1),
     enabled: z.boolean().default(true),
     startAt: z.coerce.date(),
     endAt: z.coerce.date().nullish().transform((v) => v || null),

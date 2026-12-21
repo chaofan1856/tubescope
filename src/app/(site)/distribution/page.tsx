@@ -100,7 +100,7 @@ export default async function DistributionPage() {
               </div>
             </div>
             <DualBars
-              rows={s.tiers.map((x) => ({ label: t(x.label), a: x.n, b: x.subs, href: `/rank?range=${x.key}` }))}
+              rows={s.tiers.map((x) => ({ label: t(x.label), a: x.n, b: x.subs, href: x.href }))}
               aLabel={t('频道数')}
               bLabel={t('订阅总量')}
               fmtA={num}

@@ -48,6 +48,12 @@ export default function SiteHeader({ user }: { user: User }) {
     const next = t.lang === 'en' ? 'zh' : 'en';
     document.cookie = `ts_lang=${next}; path=/; max-age=31536000; samesite=lax`;
     setOpen(false);
+    // 网址里带 ?hl= 时，middleware 每次请求都会按它重写语言，所以要先把它去掉
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('hl')) {
+      url.searchParams.delete('hl');
+      router.replace(url.pathname + url.search + url.hash);
+    }
     router.refresh();
   }
   const langBtn = (

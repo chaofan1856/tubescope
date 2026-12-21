@@ -248,7 +248,7 @@ model SearchLog {
 model CollectionJob {
   id              String    @id @default(cuid())
   week            String
-  status          String    @default("running") // running | success | failed
+  status          String    @default("running") // running | success | partial（部分批次失败）| failed
   trigger         String    @default("schedule") // schedule | manual
   channelsTotal   Int       @default(0)
   channelsUpdated Int       @default(0)

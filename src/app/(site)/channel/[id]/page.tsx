@@ -23,7 +23,7 @@ type Props = { params: { id: string } };
 async function load(id: string) {
   return cdb.channel.findFirst({
     where: { OR: [{ id }, { youtubeId: id }], status: { in: ['ACTIVE', 'WATCH'] } },
-    include: { country: true, category: { include: { parent: true } } }
+    include: { country: true, category: { include: { parent: true, children: { select: { id: true } } } } }
   });
 }
 
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props) {
   const c = await load(params.id);
   const t = getT();
   if (!c) return { title: t('频道不存在') };
-  return pageMeta('channel', { channel: c.title, subscribers: fmtCount(c.subscriberCount, t.lang), country: c.countryCode ? countryLabel(c.countryCode, c.country?.name, t.lang) : t('未知国家'), category: categoryLabel(c.category, t.lang) }, `/channel/${c.id}`);
+  return pageMeta('channel', { channel: c.title, subscribers: fmtCount(c.subscriberCount, t.lang), country: c.countryCode ? countryLabel(c.countryCode, c.country?.name, t.lang) : t('未知国家'), category: categoryLabel(c.category, t.lang) }, `/channel/${c.id}`, { noindex: c.status !== 'ACTIVE' });
 }
 
 /** 在某个范围内按订阅数的排名 */
@@ -55,9 +55,13 @@ export default async function ChannelPage({ params }: Props) {
     cdb.channelSnapshot.findMany({ where: { channelId: c.id }, orderBy: { weekStart: 'desc' }, take: 52 }).then((r) => [...r].reverse())
   ]);
   const fav = session ? !!(await db.favorite.findUnique({ where: { userId_channelId: { userId: session.uid, channelId: c.id } } })) : false;
+  // 观察池（未上榜）频道不显示排名：它们不在任何榜单里，按上榜频道算出的名次没有意义。
+  // 分类排名包含子分类，和链接到的 /top/category 榜单范围一致
+  const listed = c.status === 'ACTIVE';
+  const catIds = c.category ? [c.category.id, ...c.category.children.map((x) => x.id)] : [];
   const [rCountry, rCat] = await Promise.all([
-    c.countryCode ? rankWithin({ countryCode: c.countryCode }, c.subscriberCount) : null,
-    c.categoryId ? rankWithin({ categoryId: c.categoryId }, c.subscriberCount) : null
+    listed && c.countryCode ? rankWithin({ countryCode: c.countryCode }, c.subscriberCount) : null,
+    listed && catIds.length ? rankWithin({ categoryId: { in: catIds } }, c.subscriberCount) : null
   ]);
 
   const similarRaw = await cdb.channel.findMany({
@@ -70,6 +74,7 @@ export default async function ChannelPage({ params }: Props) {
   const similar = plain(similarRaw.map((s) => ({ ...s, trend: tr[s.id] || [] }))) as RankRow[];
   const points = snaps.map((s) => ({ week: s.week, subs: s.subscriberCount === null ? null : Number(s.subscriberCount), views: s.viewCount === null ? null : Number(s.viewCount) }));
 
+  const siteBase = seo.siteUrl.replace(/\/$/, '');
   const stat = (label: string, value: string, hint?: React.ReactNode) => (
     <div style={{ padding: '18px 20px' }}>
       <div className="mute" style={{ fontSize: 13 }}>{label}</div>
@@ -89,9 +94,9 @@ export default async function ChannelPage({ params }: Props) {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: t('首页'), item: `${seo.siteUrl}/` },
-          ...crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 2, name: x.name, item: `${seo.siteUrl}${x.href}` })),
-          { '@type': 'ListItem', position: crumbs.length + 2, name: c.title, item: `${seo.siteUrl}/channel/${c.id}` }
+          { '@type': 'ListItem', position: 1, name: t('首页'), item: `${siteBase}/` },
+          ...crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 2, name: x.name, item: `${siteBase}${x.href}` })),
+          { '@type': 'ListItem', position: crumbs.length + 2, name: c.title, item: `${siteBase}/channel/${c.id}` }
         ]
       }
     : null;

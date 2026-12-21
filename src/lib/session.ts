@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import { cache } from 'react';
 import { SESSION_COOKIE, Session, signSession, verifySession } from './token';
 import { db } from './db';
+import { translate } from './i18n';
+import { getLang } from './i18n/server';
 import { cached } from './cache';
 
 /**
@@ -35,10 +37,19 @@ export function clearSession() {
   cookies().delete(SESSION_COOKIE);
 }
 
+/** message 写中文原文（i18n 的 key），可带 {n} 这类占位符；返回给前端时按用户语言翻译 */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public vars?: Record<string, string | number>) {
     super(message);
   }
+}
+
+function tr(msg: string, vars?: Record<string, string | number>) {
+  let lang: 'zh' | 'en' = 'zh';
+  try {
+    lang = getLang();
+  } catch {}
+  return translate(lang, msg, vars);
 }
 
 export async function requireUser(): Promise<Session> {
@@ -61,11 +72,11 @@ export function api<T extends any[]>(fn: (...args: T) => Promise<Response | obje
       if (r instanceof Response) return r;
       return NextResponse.json(r, { headers: { 'cache-control': 'no-store' } });
     } catch (e: any) {
-      if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
-      if (e instanceof SyntaxError) return NextResponse.json({ error: '请求格式错误' }, { status: 400 });
-      if (e?.name === 'ZodError') return NextResponse.json({ error: e.issues?.[0]?.message || '参数错误' }, { status: 400 });
+      if (e instanceof HttpError) return NextResponse.json({ error: tr(e.message, e.vars) }, { status: e.status });
+      if (e instanceof SyntaxError) return NextResponse.json({ error: tr('请求格式错误') }, { status: 400 });
+      if (e?.name === 'ZodError') return NextResponse.json({ error: tr(e.issues?.[0]?.message || '参数错误') }, { status: 400 });
       console.error(e);
-      return NextResponse.json({ error: '服务器错误' }, { status: 500 });
+      return NextResponse.json({ error: tr('服务器错误') }, { status: 500 });
     }
   };
 }

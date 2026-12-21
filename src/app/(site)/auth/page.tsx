@@ -15,7 +15,7 @@ export default async function AuthPage({ searchParams }: { searchParams: { tab?:
   if (s) redirect(next);
   return (
     <main className="wrap" style={{ display: 'grid', placeItems: 'center', paddingTop: 48, paddingBottom: 24 }}>
-      <AuthForm initialTab={searchParams.tab === 'register' ? 'register' : 'login'} next={next} />
+      <AuthForm key={searchParams.tab === 'register' ? 'register' : 'login'} initialTab={searchParams.tab === 'register' ? 'register' : 'login'} next={next} />
     </main>
   );
 }

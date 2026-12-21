@@ -13,6 +13,8 @@ const MAP: Record<string, string> = {
   'email.clicked': 'clicked'
 };
 
+const RANK: Record<string, number> = { queued: 0, dev_logged: 0, sent: 1, delayed: 2, delivered: 3, opened: 4, clicked: 5, failed: 6, bounced: 7, complained: 8 };
+
 // Resend 投递状态回调：在 Resend 后台 Webhooks 里填 https://你的域名/api/webhooks/resend
 export async function POST(req: Request) {
   const cfg = await getResendConfig();
@@ -31,9 +33,9 @@ export async function POST(req: Request) {
   const status = MAP[evt?.type];
   const id = evt?.data?.email_id;
   if (status && id) {
-    // 打开/点击不覆盖投递失败类状态
+    // 回调可能乱序到达：状态只能往前走（例如晚到的 sent 不能覆盖 delivered，退信后不再改回已送达）
     const log = await db.emailLog.findUnique({ where: { resendId: id } });
-    if (log && !(['opened', 'clicked'].includes(status) && ['bounced', 'complained'].includes(log.status))) {
+    if (log && (RANK[status] ?? 0) > (RANK[log.status] ?? 0)) {
       await db.emailLog.update({ where: { id: log.id }, data: { status } });
     }
   }

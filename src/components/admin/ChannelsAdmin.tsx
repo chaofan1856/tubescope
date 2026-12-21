@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { App, Alert, Button, Card, Checkbox, Descriptions, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag, Timeline, Tooltip, Upload } from 'antd';
 import { LockOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { AI_SUBCATEGORIES, LANGUAGES } from '@/lib/constants';
@@ -36,6 +36,8 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
   const [editing, setEditing] = useState<any | null>(null); // null 关闭，{} 新建
   const [detail, setDetail] = useState<{ logs: any[]; snapshots: any[] } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const openId = useRef<string | null>(null);
   const [csv, setCsv] = useState('');
   const [importResult, setImportResult] = useState<any>(null);
   const [form] = Form.useForm();
@@ -59,6 +61,7 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
   async function open(row: any | null) {
     setDetail(null);
     form.resetFields();
+    openId.current = null;
     if (!row) {
       setEditing({});
       form.setFieldsValue({ status: 'ACTIVE', isAi: false, isChinese: false, isAiGenerated: false, hiddenSubscriberCount: false, lockedFields: [] });
@@ -66,17 +69,25 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
     }
     setEditing(row);
     form.setFieldsValue({ ...row, aiShare: row.aiShare === null ? null : Math.round(row.aiShare * 100) });
-    const j = await req(`/api/admin/channels/${row.id}`, 'GET');
-    setDetail({ logs: j.logs, snapshots: j.channel.snapshots });
+    openId.current = row.id;
+    try {
+      const j = await req(`/api/admin/channels/${row.id}`, 'GET');
+      // 快速切换频道时，只采用当前打开的频道的结果
+      if (openId.current === row.id) setDetail({ logs: j.logs, snapshots: j.channel.snapshots });
+    } catch (e: any) {
+      if (openId.current === row.id) message.error(e.message || '加载频道详情失败');
+    }
   }
 
   async function save() {
+    if (saving) return;
     const v = await form.validateFields();
     // antd 清空下拉框得到 undefined，JSON 会丢掉它，导致「清空」不生效；统一转成 null
     const NULLABLE = ['youtubeId', 'handle', 'description', 'thumbnailUrl', 'countryCode', 'categoryId', 'language', 'aiSubcategory', 'subscriberCount', 'viewCount', 'videoCount', 'note'];
     const cleared = { ...v };
     for (const k of NULLABLE) if (k in cleared && cleared[k] === undefined) cleared[k] = null;
     const body = { ...cleared, aiShare: v.aiShare === null || v.aiShare === undefined ? null : v.aiShare / 100 };
+    setSaving(true);
     try {
       if (editing?.id) await req(`/api/admin/channels/${editing.id}`, 'PATCH', body);
       else await req('/api/admin/channels', 'POST', body);
@@ -85,6 +96,8 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
       load();
     } catch (e: any) {
       message.error(e.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -206,7 +219,7 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
                 </Popconfirm>
               </>
             )}
-            <Button type="primary" onClick={save}>保存</Button>
+            <Button type="primary" loading={saving} onClick={save}>保存</Button>
           </Space>
         }
       >
@@ -237,10 +250,10 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
               <Select options={Object.entries(STATUS).map(([k, [l]]) => ({ value: k, label: l }))} />
             </Form.Item>
             <Form.Item name="subscriberCount" label="订阅数">
-              <InputNumber style={{ width: '100%' }} min={0} formatter={(v) => (v ? Number(v).toLocaleString() : '')} parser={(v) => Number((v || '').replace(/,/g, '')) as any} />
+              <InputNumber style={{ width: '100%' }} min={0} formatter={(v) => (v === undefined || v === null || String(v) === '' ? '' : Number(v).toLocaleString())} parser={(v) => (v && v.replace(/,/g, '').trim() ? Number(v.replace(/,/g, '')) : null) as any} />
             </Form.Item>
             <Form.Item name="viewCount" label="总播放">
-              <InputNumber style={{ width: '100%' }} min={0} formatter={(v) => (v ? Number(v).toLocaleString() : '')} parser={(v) => Number((v || '').replace(/,/g, '')) as any} />
+              <InputNumber style={{ width: '100%' }} min={0} formatter={(v) => (v === undefined || v === null || String(v) === '' ? '' : Number(v).toLocaleString())} parser={(v) => (v && v.replace(/,/g, '').trim() ? Number(v.replace(/,/g, '')) : null) as any} />
             </Form.Item>
             <Form.Item name="videoCount" label="视频数">
               <InputNumber style={{ width: '100%' }} min={0} />

@@ -19,7 +19,7 @@ export default async function SubmitPage({ searchParams }: Props) {
   const t = getT();
   return (
     <main className="wrap" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 340px', gap: 24, paddingTop: 32 }} >
-      <SubmitForm initialType={type as any} initialUrl={url} channel={ch ? { id: ch.id, title: ch.title } : null} countries={countries} categories={categories} />
+      <SubmitForm key={`${type}:${ch?.id || ''}`} initialType={type as any} initialUrl={url} channel={ch ? { id: ch.id, title: ch.title } : null} countries={countries} categories={categories} />
       <aside className="card" style={{ padding: 24, alignSelf: 'start', fontSize: 14, lineHeight: 1.8 }}>
         <b style={{ fontSize: 16 }}>{t('收录规则')}</b>
         <ul style={{ paddingLeft: 18, margin: '10px 0 0' }} className="mute">

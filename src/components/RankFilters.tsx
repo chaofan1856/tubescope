@@ -25,6 +25,9 @@ function toSearch(q: RankQuery) {
   if (q.hideHidden) p.set('hideHidden', '1');
   if (q.newOnly) p.set('newOnly', '1');
   if (q.chinese) p.set('chinese', '1');
+  if (q.region) p.set('region', q.region);
+  if (q.ai) p.set('ai', '1');
+  if (q.aiSub) p.set('aiSub', q.aiSub);
   if (q.q) p.set('q', q.q);
   if (q.sort && q.sort !== 'subs') p.set('sort', q.sort);
   return p.toString();
@@ -42,7 +45,7 @@ export default function RankFilters({ initial, countries, categories, loggedIn }
     router.push(`/rank?${toSearch(next)}`);
   };
   const reset = () => {
-    const n = { ...initial, country: [], cat: '', range: '', min: undefined, max: undefined, rate: undefined, recent: undefined, lang: '', hideHidden: false, newOnly: false, chinese: false, q: '' };
+    const n = { ...initial, country: [], cat: '', range: '', min: undefined, max: undefined, rate: undefined, recent: undefined, lang: '', hideHidden: false, newOnly: false, chinese: false, region: '', ai: false, aiSub: '', q: '' };
     setQ(n);
     apply(n);
   };

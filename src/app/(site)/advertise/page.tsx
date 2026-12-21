@@ -16,12 +16,12 @@ type Pos = 'top' | 'home' | 'list' | 'detailTop' | 'detailSide' | 'topic' | 'mai
 
 // 文案为中文原文，渲染时按语言翻译
 const SLOTS: { name: string; where: string; size: string; unit: string; pos: Pos }[] = [
-  { name: '导航下方通栏', where: '全站每个页面的导航菜单下方，进站第一眼可见', size: '1200×46 · 手机 360×40', unit: '按周', pos: 'top' },
-  { name: '首页推荐位', where: '首页首屏下方 2 个卡片位，适合推广频道', size: '2 个卡片', unit: '按周', pos: 'home' },
-  { name: '排行榜通栏', where: '排行榜与各国家、分类榜单的列表上方', size: '1200×90', unit: '按周', pos: 'list' },
-  { name: '频道详情页通栏', where: '所有频道详情页标题下方，紧邻核心数据', size: '728×90', unit: '按周', pos: 'detailTop' },
+  { name: '导航下方通栏', where: '全站每个页面的导航菜单下方，进站第一眼可见', size: '1200×60 · 手机 750×120', unit: '按周', pos: 'top' },
+  { name: '首页推荐位', where: '首页首屏下方 2 个卡片位，适合推广频道', size: '2 个 · 600×160', unit: '按周', pos: 'home' },
+  { name: '排行榜通栏', where: '排行榜与各国家、分类榜单的列表上方', size: '1200×90 · 手机 750×200', unit: '按周', pos: 'list' },
+  { name: '频道详情页通栏', where: '所有频道详情页标题下方，紧邻核心数据', size: '728×90 · 手机 750×200', unit: '按周', pos: 'detailTop' },
   { name: '详情页侧栏', where: '所有频道详情页右侧，与增长走势并列', size: '300×250', unit: '按周', pos: 'detailSide' },
-  { name: '专题榜赞助', where: 'AI 博主榜、中文博主榜顶部通栏', size: '1200×90', unit: '按周', pos: 'topic' },
+  { name: '专题榜赞助', where: 'AI 博主榜、中文博主榜顶部通栏', size: '1200×90 · 手机 750×200', unit: '按周', pos: 'topic' },
   { name: '周报邮件赞助', where: '每周订阅周报邮件底部', size: '600×120', unit: '按期', pos: 'mail' }
 ];
 

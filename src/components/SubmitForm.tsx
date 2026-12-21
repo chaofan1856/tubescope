@@ -29,11 +29,13 @@ export default function SubmitForm({ initialType, initialUrl, channel, countries
 
   async function check() {
     const url = form.getFieldValue('channelUrl');
-    if (!url) return;
+    if (!url) return null;
     setChecking(true);
     try {
       const r = await fetch(`/api/channels/lookup?q=${encodeURIComponent(url)}`);
-      setLookup(await r.json());
+      const j = { ...(await r.json()), url };
+      setLookup(j);
+      return j as Lookup & { url: string };
     } finally {
       setChecking(false);
     }
@@ -42,6 +44,10 @@ export default function SubmitForm({ initialType, initialUrl, channel, countries
   async function submit(v: any) {
     setSaving(true);
     try {
+      // 频道 ID 必须和当前填写的链接一致：链接改过（或识别结果是旧链接的）就重新识别，不用页面带进来的频道
+      let cur: any = lookup && (lookup as any).url === v.channelUrl ? lookup : null;
+      if (type !== 'ADD' && !cur && !(channel && v.channelUrl === initialUrl)) cur = await check();
+      const channelId = channel && v.channelUrl === initialUrl ? channel.id : cur?.channel?.id;
       const payload =
         type === 'CORRECTION'
           ? { countryCode: v.countryCode, categorySlug: v.categorySlug, isAi: v.isAi, aiSubcategory: v.aiSubcategory, isChinese: v.isChinese }
@@ -49,7 +55,7 @@ export default function SubmitForm({ initialType, initialUrl, channel, countries
       const r = await fetch('/api/submissions', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ type, channelUrl: v.channelUrl, channelId: channel?.id || lookup?.channel?.id, note: v.note, payload })
+        body: JSON.stringify({ type, channelUrl: v.channelUrl, channelId, note: v.note, payload })
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);

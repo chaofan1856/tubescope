@@ -60,7 +60,7 @@ export default function Dashboard({ days, summary, daily, pages, refs, searches,
           ['上榜频道', counts.active, `观察池 ${counts.watch}`],
           ['待补齐 ID', counts.noId, '下次采集按 handle 补齐'],
           ['注册用户', counts.users, `近 7 天新增 ${counts.newUsers}`],
-          ['最近采集', lastJob ? fmtDate(lastJob.startedAt) : '—', lastJob ? <Tag color={lastJob.status === 'success' ? 'green' : lastJob.status === 'failed' ? 'red' : 'blue'}>{lastJob.status}</Tag> : '尚未运行']
+          ['最近采集', lastJob ? fmtDate(lastJob.startedAt) : '—', lastJob ? <Tag color={lastJob.status === 'success' ? 'green' : lastJob.status === 'failed' ? 'red' : lastJob.status === 'partial' ? 'orange' : 'blue'}>{({ success: '成功', failed: '失败', partial: '部分失败', running: '运行中' } as Record<string, string>)[lastJob.status] || lastJob.status}</Tag> : '尚未运行']
         ].map(([t, v, h]: any) => (
           <Col key={t} xs={12} md={8} xl={4}>
             <Card size="small">

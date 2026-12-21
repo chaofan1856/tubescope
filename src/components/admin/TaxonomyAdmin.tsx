@@ -16,7 +16,14 @@ export default function TaxonomyAdmin() {
   const [catForm] = Form.useForm();
   const [cForm] = Form.useForm();
 
-  const load = () => fetch('/api/admin/taxonomy').then((r) => r.json()).then(setData);
+  const load = () =>
+    fetch('/api/admin/taxonomy')
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !Array.isArray(j.categories)) throw new Error(j.error || '加载失败');
+        setData(j);
+      })
+      .catch((e) => message.error(e.message || '加载失败'));
   useEffect(() => {
     load();
   }, []);
@@ -110,7 +117,7 @@ export default function TaxonomyAdmin() {
           <Form.Item name="name" label="名称" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="nameEn" label="英文名" tooltip="英文界面显示；不填则显示中文名"><Input placeholder="例如 Gaming" /></Form.Item>
           <Form.Item name="slug" label="slug（用于网址，如 science-tech）" rules={[{ required: true, pattern: /^[a-z0-9-]+$/, message: '小写字母、数字、短横线' }]}><Input /></Form.Item>
-          <Form.Item name="parentId" label="上级分类（不选为一级分类）"><Select allowClear options={tops.filter((t) => t.id !== catEdit?.id).map((t) => ({ value: t.id, label: t.name }))} /></Form.Item>
+          <Form.Item name="parentId" label="上级分类（不选为一级分类）" extra={catEdit?.id && data.categories.some((c) => c.parentId === catEdit.id) ? '该分类下有子分类，不能再设上级（只支持两级）' : undefined}><Select allowClear disabled={!!catEdit?.id && data.categories.some((c) => c.parentId === catEdit.id)} options={tops.filter((t) => t.id !== catEdit?.id).map((t) => ({ value: t.id, label: t.name }))} /></Form.Item>
           <Form.Item name="sort" label="排序（小的在前）"><InputNumber /></Form.Item>
         </Form>
       </Modal>

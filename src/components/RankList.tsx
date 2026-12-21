@@ -45,10 +45,13 @@ export default function RankList({
       const r = await fetch(`/api/rank/rows?${query}${query ? '&' : ''}offset=${offset}`, { headers: { 'x-ts-list': '1' } });
       if (!r.ok) throw new Error(String(r.status));
       const j: { rows: RankRow[] } = await r.json();
-      if (!j.rows.length) setEnded(true);
+      // 一批全是重复（例如周更后排序变了）时也结束，否则会一直请求同一个 offset
+      const seen = new Set(rows.map((x) => x.id));
+      const fresh = j.rows.filter((x) => !seen.has(x.id));
+      if (!fresh.length) setEnded(true);
       setRows((prev) => {
-        const seen = new Set(prev.map((x) => x.id));
-        return [...prev, ...j.rows.filter((x) => !seen.has(x.id))].slice(0, MAX_ROWS);
+        const have = new Set(prev.map((x) => x.id));
+        return [...prev, ...fresh.filter((x) => !have.has(x.id))].slice(0, MAX_ROWS);
       });
     } catch {
       setFailed(true);
@@ -56,7 +59,7 @@ export default function RankList({
       busy.current = false;
       setLoading(false);
     }
-  }, [query, rows.length]);
+  }, [query, rows]);
 
   // 每次条数变化都重新观察：哨兵仍在视口附近时会立即再触发一次，直到填满或到上限
   useEffect(() => {

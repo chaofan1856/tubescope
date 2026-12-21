@@ -4,6 +4,7 @@ import { api, HttpError, requireAdmin } from '@/lib/session';
 import { failStaleJobs, hasRunningJob, runCollect } from '@/lib/collector';
 import { runDigest } from '@/lib/digest';
 import { audit } from '@/lib/audit';
+import { isoWeek } from '@/lib/week';
 
 export const GET = api(async () => {
   await requireAdmin();
@@ -24,9 +25,12 @@ export const POST = api(async (req: Request) => {
     return { ok: true, started: true };
   }
   if (action === 'digest') {
-    const r = await runDigest();
-    await audit(s.uid, 'run', 'digest', null, undefined, r);
-    return { ok: true, ...r };
+    // 发送可能要几分钟（每封间隔 600ms），放到后台执行；同一周重复触发会被 runDigest 拒绝
+    const week = isoWeek().key;
+    if (await db.setting.findUnique({ where: { key: `digest:${week}` } })) throw new HttpError(409, `本周（${week}）的周报已经发送过或正在发送`);
+    runDigest().catch((e) => console.error('[digest]', e.message));
+    await audit(s.uid, 'run', 'digest', null);
+    return { ok: true, started: true };
   }
   throw new HttpError(400, '未知操作');
 });

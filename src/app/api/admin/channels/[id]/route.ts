@@ -37,7 +37,9 @@ export const DELETE = api(async (req: Request, { params }: Ctx) => {
     await db.channel.delete({ where: { id: params.id } });
     await audit(s.uid, 'delete', 'channel', params.id, before, null);
   } else {
-    await db.channel.update({ where: { id: params.id }, data: { status: 'REMOVED' } });
+    // 采集会自动恢复备注以「采集未返回」开头的下榜频道；管理员手动下榜时改掉这个备注，避免被自动恢复
+    const autoNote = before.note?.startsWith('采集未返回');
+    await db.channel.update({ where: { id: params.id }, data: { status: 'REMOVED', ...(autoNote ? { note: `管理员下榜（${new Date().toISOString().slice(0, 10)}）` } : {}) } });
     await audit(s.uid, 'remove', 'channel', params.id, { status: before.status }, { status: 'REMOVED' });
   }
   return { ok: true };

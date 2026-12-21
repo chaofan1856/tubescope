@@ -11,7 +11,8 @@ export async function middleware(req: NextRequest) {
   // 反爬检查。后台（已有管理员鉴权）、邮件服务回调、退订链接不检查
   const exempt = pathname.startsWith('/admin') || pathname.startsWith('/api/admin') || pathname.startsWith('/api/webhooks') || pathname.startsWith('/api/unsubscribe');
   if (!exempt) {
-    const prefetch = !!(req.headers.get('next-router-prefetch') || req.headers.get('purpose') === 'prefetch');
+    // 真正的 Next.js 预加载同时带 RSC: 1；只带预加载头的请求会拿到完整 HTML，按普通页面计数
+    const prefetch = req.headers.get('rsc') === '1' && !!(req.headers.get('next-router-prefetch') || req.headers.get('purpose') === 'prefetch');
     const blocked = checkRequest({
       ip: requestIp(req.headers),
       ua: req.headers.get('user-agent') || '',

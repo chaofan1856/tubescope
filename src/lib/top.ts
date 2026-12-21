@@ -25,7 +25,12 @@ const LANG_KEYS = new Set(LANGUAGES.map((l) => l.key));
 
 /** URL 段 → 榜单条件；格式不对返回 null（页面 404） */
 export function parseTopSeg(seg: string[]): TopSpec | null {
-  const s = seg.map((x) => decodeURIComponent(x));
+  let s: string[];
+  try {
+    s = seg.map((x) => decodeURIComponent(x));
+  } catch {
+    return null; // 非法的 URL 编码，按 404 处理
+  }
   if (s[0] === 'country' && (s.length === 2 || s.length === 3) && /^[a-z]{2}$/.test(s[1])) {
     return s.length === 3 ? { country: s[1].toUpperCase(), cat: s[2] } : { country: s[1].toUpperCase() };
   }

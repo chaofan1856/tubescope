@@ -18,7 +18,7 @@ export default function JobsAdmin() {
     const r = await fetch('/api/admin/jobs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action }) });
     const j = await r.json();
     if (!r.ok) return message.error(j.error);
-    message.success(action === 'collect' ? '采集已开始，列表会自动刷新' : `周报已发送：${j.sent}/${j.users}`);
+    message.success(action === 'collect' ? '采集已开始，列表会自动刷新' : '周报已开始在后台发送，结果见邮件发送记录');
     load();
   }
 
@@ -48,13 +48,13 @@ export default function JobsAdmin() {
         dataSource={data.jobs}
         columns={[
           { title: '周', dataIndex: 'week', width: 100 },
-          { title: '状态', dataIndex: 'status', width: 90, render: (s) => <Tag color={s === 'success' ? 'green' : s === 'failed' ? 'red' : 'processing'}>{s === 'success' ? '成功' : s === 'failed' ? '失败' : '运行中'}</Tag> },
+          { title: '状态', dataIndex: 'status', width: 90, render: (s) => <Tag color={s === 'success' ? 'green' : s === 'failed' ? 'red' : s === 'partial' ? 'orange' : 'processing'}>{s === 'success' ? '成功' : s === 'failed' ? '失败' : s === 'partial' ? '部分失败' : '运行中'}</Tag> },
           { title: '触发', dataIndex: 'trigger', width: 80, render: (t) => (t === 'manual' ? '手动' : '定时') },
           { title: '进度', key: 'p', width: 140, render: (_, r) => `${r.channelsUpdated.toLocaleString()} / ${r.channelsTotal.toLocaleString()}` },
           { title: '配额', dataIndex: 'quotaUsed', width: 80 },
           { title: '开始', dataIndex: 'startedAt', width: 160, render: (d) => dayjs(d).format('YYYY-MM-DD HH:mm') },
           { title: '耗时', key: 'd', width: 90, render: (_, r) => (r.finishedAt ? `${Math.round((+new Date(r.finishedAt) - +new Date(r.startedAt)) / 1000)} 秒` : '—') },
-          { title: '错误', dataIndex: 'error', ellipsis: true }
+          { title: '错误 / 说明', dataIndex: 'error', ellipsis: true }
         ]}
       />
     </Card>

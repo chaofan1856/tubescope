@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
+import { timingSafeEqual } from 'crypto';
 import { db } from '@/lib/db';
 import { api, HttpError, setSession } from '@/lib/session';
 import { clientIp, limit } from '@/lib/ratelimit';
@@ -20,11 +21,16 @@ export const POST = api(async (req: Request) => {
   if (await db.user.findUnique({ where: { email } })) throw new HttpError(409, '该邮箱已注册');
   const rec = await db.emailCode.findFirst({ where: { email, purpose: 'register', usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
   if (!rec || rec.attempts >= MAX_ATTEMPTS) throw new HttpError(400, '验证码错误或已过期，请重新获取');
-  if (rec.code !== b.code) {
-    // 输错累计，达到上限直接作废
+  // 先原子地占用一次尝试机会再比对：并发请求不能绕过 5 次上限
+  const took = await db.emailCode.updateMany({ where: { id: rec.id, usedAt: null, attempts: { lt: MAX_ATTEMPTS } }, data: { attempts: { increment: 1 } } });
+  if (!took.count) throw new HttpError(400, '验证码错误或已过期，请重新获取');
+  const a = Buffer.from(rec.code);
+  const c = Buffer.from(b.code);
+  if (a.length !== c.length || !timingSafeEqual(a, c)) {
     const n = rec.attempts + 1;
-    await db.emailCode.update({ where: { id: rec.id }, data: { attempts: n, ...(n >= MAX_ATTEMPTS ? { usedAt: new Date() } : {}) } });
-    throw new HttpError(400, n >= MAX_ATTEMPTS ? '验证码输错次数过多，请重新获取' : `验证码错误，还可以再试 ${MAX_ATTEMPTS - n} 次`);
+    if (n >= MAX_ATTEMPTS) await db.emailCode.updateMany({ where: { id: rec.id, usedAt: null }, data: { usedAt: new Date() } });
+    if (n >= MAX_ATTEMPTS) throw new HttpError(400, '验证码输错次数过多，请重新获取');
+    throw new HttpError(400, '验证码错误，还可以再试 {n} 次', { n: MAX_ATTEMPTS - n });
   }
   // 条件更新防止并发重复使用
   const used = await db.emailCode.updateMany({ where: { id: rec.id, usedAt: null }, data: { usedAt: new Date() } });

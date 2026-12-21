@@ -5,9 +5,19 @@ import { ipFromHeaders } from './ip';
 
 const buckets = new Map<string, { n: number; reset: number }>();
 
+let lastSweep = 0;
+// 每 30 秒最多清理一次过期计数；数量超过上限时清空最旧的一半，防止内存无限增长
 function sweep(now: number) {
-  if (buckets.size < 5000) return;
+  if (buckets.size < 5000 || now - lastSweep < 30_000) return;
+  lastSweep = now;
   for (const [k, b] of buckets) if (b.reset <= now) buckets.delete(k);
+  if (buckets.size > 50_000) {
+    let drop = buckets.size / 2;
+    for (const k of buckets.keys()) {
+      if (drop-- <= 0) break;
+      buckets.delete(k);
+    }
+  }
 }
 
 /** 超过次数返回 false */
@@ -21,6 +31,12 @@ export function hit(key: string, limit: number, windowMs: number): boolean {
   }
   b.n += 1;
   return b.n <= limit;
+}
+
+/** 只读取当前计数，不增加（窗口已过期时为 0） */
+export function peek(key: string): number {
+  const b = buckets.get(key);
+  return b && b.reset > Date.now() ? b.n : 0;
 }
 
 /** 超限时直接抛 429 */

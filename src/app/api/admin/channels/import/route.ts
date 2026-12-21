@@ -93,7 +93,13 @@ export const POST = api(async (req: Request) => {
     if (get('language')) data.language = get('language');
     if (get('note')) data.note = get('note');
     if (dry) continue;
-    const existing = await db.channel.findFirst({ where: youtubeId ? { youtubeId } : { handle: { equals: handle!, mode: 'insensitive' } } });
+    // 先按 YouTube ID 匹配，再按 handle 匹配（避免手工录入的 @handle 频道和导入的 UC… 频道重复）；
+    // handle 匹配到的频道如果已有不同的 YouTube ID，说明不是同一个频道，不合并
+    let existing = youtubeId ? await db.channel.findUnique({ where: { youtubeId } }) : null;
+    if (!existing && handle) {
+      const byHandle = await db.channel.findFirst({ where: { handle: { equals: handle, mode: 'insensitive' } } });
+      if (byHandle && (!byHandle.youtubeId || !youtubeId || byHandle.youtubeId === youtubeId)) existing = byHandle;
+    }
     await ensureCountry(country);
     if (existing) {
       await db.channel.update({ where: { id: existing.id }, data });

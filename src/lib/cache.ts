@@ -12,6 +12,8 @@ type Entry = { v: unknown; exp: number };
 const MAX_ENTRIES = 3000;
 const store = new Map<string, Entry>();
 const inflight = new Map<string, Promise<unknown>>();
+// forget(key) 时递增：正在进行的旧查询结束后不会把旧数据写回缓存
+const epochs = new Map<string, number>();
 let generation = 0;
 let version = '';
 let checkedAt = 0;
@@ -67,10 +69,11 @@ export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>
   if (running) return running as Promise<T>;
   stats.miss += 1;
   const gen = generation;
+  const ep = epochs.get(key) ?? 0;
   const p = fn()
     .then((v) => {
-      // 查询期间缓存被清空过，结果可能是旧数据，不写入
-      if (gen === generation) {
+      // 查询期间缓存被清空过（或这个 key 被 forget），结果可能是旧数据，不写入
+      if (gen === generation && ep === (epochs.get(key) ?? 0)) {
         store.set(key, { v, exp: Date.now() + ttlMs });
         if (store.size > MAX_ENTRIES) store.delete(store.keys().next().value as string);
       }
@@ -135,4 +138,6 @@ export const cdb = new Proxy(db, {
 export function forget(key: string) {
   store.delete(key);
   inflight.delete(key);
+  if (epochs.size > 20_000) epochs.clear();
+  epochs.set(key, (epochs.get(key) ?? 0) + 1);
 }

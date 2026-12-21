@@ -6,12 +6,13 @@ import { cdb } from './cache';
 type Row = Record<string, number | string | null>;
 const q = <T extends Row>(sql: TemplateStringsArray, ...v: unknown[]) => cdb.$queryRaw<T[]>(sql, ...v);
 
-export const TIER_DEFS: { label: string; key: string }[] = [
-  { label: '5万–10万', key: '50k' },
-  { label: '10万–100万', key: '100k' },
-  { label: '100万–1000万', key: '1m' },
-  { label: '1000万–1亿', key: '10m' },
-  { label: '1亿以上', key: '100m' }
+// href：点进排行榜时用同样的上下限，保证列表数量和层级统计一致
+export const TIER_DEFS: { label: string; key: string; href: string }[] = [
+  { label: '5万–10万', key: '50k', href: '/rank?min=50000&max=100000' },
+  { label: '10万–100万', key: '100k', href: '/rank?min=100000&max=1000000' },
+  { label: '100万–1000万', key: '1m', href: '/rank?min=1000000&max=10000000' },
+  { label: '1000万–1亿', key: '10m', href: '/rank?min=10000000&max=100000000' },
+  { label: '1亿以上', key: '100m', href: '/rank?min=100000000' }
 ];
 export const GROWTH_BUCKETS = ['下降', '0–0.2%', '0.2–0.5%', '0.5–1%', '1–2%', '≥2%'];
 export const UPLOAD_BUCKETS = ['0 条', '1–3 条', '4–8 条', '9–16 条', '17 条以上'];

@@ -67,7 +67,8 @@ export async function pageMeta(pageType: string, vars: Record<string, string | u
     title: { absolute: title },
     description,
     robots: t.noindex || opts.noindex ? { index: false, follow: true } : undefined,
-    alternates: path ? { canonical: path, languages: { 'zh-CN': withLang(path, 'zh'), en: withLang(path, 'en'), 'x-default': path } } : undefined,
+    // 每个语言版本以自己为 canonical：中文是不带参数的网址（无 cookie 的爬虫看到的就是中文），英文带 ?hl=en
+    alternates: path ? { canonical: lang === 'en' ? withLang(path, 'en') : path, languages: { 'zh-CN': path, en: withLang(path, 'en'), 'x-default': path } } : undefined,
     openGraph: { title, description, siteName: seo.siteName, type: 'website', locale: lang === 'en' ? 'en_US' : 'zh_CN', images: seo.ogImage ? [seo.ogImage] : undefined }
   };
 }
