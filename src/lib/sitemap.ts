@@ -18,17 +18,19 @@ export async function sitemapEntries(id: number, base: string): Promise<Entry[]>
   if (id === 0) {
     const [cats, countries, tops] = await Promise.all([cdb.category.findMany({ select: { slug: true } }), cdb.country.findMany({ select: { code: true } }), topSitemapPaths()]);
     const list: Entry[] = [
-      { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
-      { url: `${base}/rank`, changeFrequency: 'weekly', priority: 0.9 },
-      { url: `${base}/ai`, changeFrequency: 'weekly', priority: 0.9 },
-      { url: `${base}/chinese`, changeFrequency: 'weekly', priority: 0.9 },
-      { url: `${base}/distribution`, changeFrequency: 'weekly', priority: 0.6 },
+      { url: `${base}/`, changeFrequency: 'daily', priority: 1 },
+      { url: `${base}/rank`, changeFrequency: 'daily', priority: 0.9 },
+      { url: `${base}/ai`, changeFrequency: 'daily', priority: 0.9 },
+      { url: `${base}/chinese`, changeFrequency: 'daily', priority: 0.9 },
+      { url: `${base}/distribution`, changeFrequency: 'daily', priority: 0.6 },
+      { url: `${base}/compare`, changeFrequency: 'monthly', priority: 0.5 },
+      { url: `${base}/methodology`, changeFrequency: 'monthly', priority: 0.3 },
       { url: `${base}/advertise`, changeFrequency: 'monthly', priority: 0.3 },
-      ...cats.map((c) => ({ url: `${base}/rank?cat=${c.slug}`, changeFrequency: 'weekly', priority: 0.8 })),
-      ...countries.map((c) => ({ url: `${base}/rank?country=${c.code}`, changeFrequency: 'weekly', priority: 0.8 })),
+      ...cats.map((c) => ({ url: `${base}/rank?cat=${c.slug}`, changeFrequency: 'daily', priority: 0.8 })),
+      ...countries.map((c) => ({ url: `${base}/rank?country=${c.code}`, changeFrequency: 'daily', priority: 0.8 })),
       // 长尾榜单页：只列频道数达到收录门槛的
-      { url: `${base}/top`, changeFrequency: 'weekly', priority: 0.8 },
-      ...tops.map((p) => ({ url: `${base}${p}`, changeFrequency: 'weekly', priority: 0.7 }))
+      { url: `${base}/top`, changeFrequency: 'daily', priority: 0.8 },
+      ...tops.map((p) => ({ url: `${base}${p}`, changeFrequency: 'daily', priority: 0.7 }))
     ];
     return list.map((e) => ({ ...e, alt: true }));
   }
@@ -39,7 +41,7 @@ export async function sitemapEntries(id: number, base: string): Promise<Entry[]>
     take: CHUNK,
     select: { id: true, lastSyncedAt: true, updatedAt: true }
   });
-  return rows.map((r) => ({ url: `${base}/channel/${r.id}`, lastModified: r.lastSyncedAt || r.updatedAt, changeFrequency: 'weekly', priority: 0.6 }));
+  return rows.map((r) => ({ url: `${base}/channel/${r.id}`, lastModified: r.lastSyncedAt || r.updatedAt, changeFrequency: 'daily', priority: 0.6 }));
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

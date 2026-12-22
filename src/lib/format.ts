@@ -24,6 +24,7 @@ export function fmtCount(n: Num, lang: Lang = 'zh'): string {
     return f.format(v);
   }
   // 99,995,000 以上按亿显示，避免出现「10,000 万」
+  if (abs >= 9_999_500_000) return `${Math.round(v / 1e8).toLocaleString('zh-CN')} 亿`;
   if (abs >= 99_995_000) return `${(v / 1e8).toFixed(2)} 亿`;
   if (abs >= 1e6) return `${Math.round(v / 1e4).toLocaleString('zh-CN')} 万`;
   if (abs >= 1e4) return `${(v / 1e4).toFixed(1).replace(/\.0$/, '')} 万`;

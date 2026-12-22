@@ -23,7 +23,7 @@ export default function HomeTabs({ lists, week }: { lists: Record<string, RankRo
         {rows.length ? (
           <RankTable rows={rows} mode="compact" />
         ) : (
-          <Empty style={{ padding: '32px 0 40px' }} description={tab === '订阅总榜' || tab === '播放总榜' ? t('还没有数据，请在后台录入或运行采集') : t('需要两周以上的快照，第二次周更后生成')} />
+          <Empty style={{ padding: '32px 0 40px' }} description={tab === '订阅总榜' || tab === '播放总榜' ? t('还没有数据，请在后台录入或运行采集') : t('需积累 7 天以上的数据后生成')} />
         )}
       </div>
       <div style={{ padding: '14px 24px', borderTop: '1px solid #EEF0F4', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

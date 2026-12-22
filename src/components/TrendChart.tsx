@@ -51,11 +51,11 @@ export default function TrendChart({ points }: { points: Point[] }) {
   return (
     <div>
       {header}
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('每周走势图')} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ direction: 'ltr' }} role="img" aria-label={t('每周走势图')} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="tc-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#2438E8" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#2438E8" stopOpacity="0" />
+            <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#4F46E5" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((v) => (
@@ -65,7 +65,7 @@ export default function TrendChart({ points }: { points: Point[] }) {
           </g>
         ))}
         <polygon points={area} fill="url(#tc-fill)" className="fade" />
-        <polyline points={line} fill="none" stroke="#2438E8" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" className="draw" />
+        <polyline points={line} fill="none" stroke="#4F46E5" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" className="draw" />
         {data.map((p, i) => (
           <g key={p.week}>
             <rect x={x(i) - (W - pad.l - pad.r) / (data.length - 1) / 2} y={pad.t} width={(W - pad.l - pad.r) / (data.length - 1)} height={H - pad.t - pad.b} fill="transparent" onMouseEnter={() => setHover(i)} />
@@ -77,7 +77,7 @@ export default function TrendChart({ points }: { points: Point[] }) {
         {h && (
           <g pointerEvents="none">
             <line x1={x(hover!)} x2={x(hover!)} y1={pad.t} y2={H - pad.b} stroke="#C9D0FF" />
-            <circle cx={x(hover!)} cy={y(h[metric] as number)} r="5" fill="#fff" stroke="#2438E8" strokeWidth="2.5" />
+            <circle cx={x(hover!)} cy={y(h[metric] as number)} r="5" fill="#fff" stroke="#4F46E5" strokeWidth="2.5" />
           </g>
         )}
       </svg>

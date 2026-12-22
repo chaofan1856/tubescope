@@ -21,7 +21,8 @@ export const SORTS: { key: string; label: string }[] = [
   { key: 'growth', label: '周增长' },
   { key: 'rate', label: '周增长率' },
   { key: 'growth4', label: '4 周增长' },
-  { key: 'views', label: '总播放' }
+  { key: 'views', label: '总播放' },
+  { key: 'decline', label: '掉粉' }
 ];
 
 export const LANGUAGES: { key: string; label: string }[] = [

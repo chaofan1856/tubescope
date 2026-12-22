@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Button, Space } from 'antd';
-import { YoutubeOutlined } from '@ant-design/icons';
+import { SwapOutlined, YoutubeOutlined } from '@ant-design/icons';
 import { FavoriteButton } from './RankTable';
 import { useT } from './LangProvider';
 
@@ -15,6 +15,9 @@ export default function ChannelActions({ id, youtubeId, handle, favorite, logged
           {t('在 YouTube 打开')}
         </Button>
       )}
+      <Link href={`/compare?ids=${id}`} prefetch={false}>
+        <Button icon={<SwapOutlined />}>{t('对比')}</Button>
+      </Link>
       <Link href={`/submit?type=CORRECTION&channel=${id}`}>
         <Button type={mine ? 'primary' : 'default'}>{mine ? t('修改频道信息') : t('纠错')}</Button>
       </Link>

@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 import { db } from '@/lib/db';
 import { api, HttpError, requireAdmin } from '@/lib/session';
-import { failStaleJobs, hasRunningJob, runCollect } from '@/lib/collector';
-import { runDigest } from '@/lib/digest';
+import { dailyQuota, failStaleJobs, hasRunningJob, runCollect, usedToday } from '@/lib/collector';
+import { digestBusy, runDigest } from '@/lib/digest';
 import { audit } from '@/lib/audit';
 import { isoWeek } from '@/lib/week';
 
@@ -10,7 +10,8 @@ export const GET = api(async () => {
   await requireAdmin();
   await failStaleJobs();
   const jobs = await db.collectionJob.findMany({ orderBy: { startedAt: 'desc' }, take: 50 });
-  return { jobs, hasKey: !!process.env.YOUTUBE_API_KEY };
+  const used = await usedToday();
+  return { jobs, hasKey: !!process.env.YOUTUBE_API_KEY, quota: { used: used.quota, limit: dailyQuota(), search: used.search } };
 });
 
 // 立即运行采集或周报。采集在后台执行，页面轮询任务列表查看进度
@@ -27,7 +28,7 @@ export const POST = api(async (req: Request) => {
   if (action === 'digest') {
     // 发送可能要几分钟（每封间隔 600ms），放到后台执行；同一周重复触发会被 runDigest 拒绝
     const week = isoWeek().key;
-    if (await db.setting.findUnique({ where: { key: `digest:${week}` } })) throw new HttpError(409, `本周（${week}）的周报已经发送过或正在发送`);
+    if (await digestBusy()) throw new HttpError(409, `本周（${week}）的周报已经发送过或正在发送`);
     runDigest().catch((e) => console.error('[digest]', e.message));
     await audit(s.uid, 'run', 'digest', null);
     return { ok: true, started: true };

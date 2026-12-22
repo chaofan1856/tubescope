@@ -56,7 +56,7 @@ export type SeoSettings = {
 export const SEO_DEFAULT: SeoSettings = {
   siteName: 'TubeScope',
   siteUrl: process.env.SITE_URL || 'http://localhost:3000',
-  defaultDescription: '全球 YouTube 博主排行榜：按国家、分类、订阅层级查询订阅 5 万以上的频道，每周更新订阅与播放增长。',
+  defaultDescription: '全球 YouTube 博主排行榜：按国家、分类、订阅层级查询订阅 5 万以上的频道，每日更新订阅与播放增长。',
   ogImage: '',
   googleVerification: '',
   bingVerification: '',

@@ -21,3 +21,22 @@ export function ipFromHeaders(h: H): string {
   const hops = Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXY_HOPS) || 1));
   return list[Math.max(0, list.length - hops)] || h.get('x-real-ip') || 'unknown';
 }
+
+/** 取不到真实访客 IP：没有 IP，或拿到的是内网 / 本机地址（多为反向代理没有正确传递） */
+export function isSharedIp(ip: string): boolean {
+  const v = ip.toLowerCase().replace(/^::ffff:/, '');
+  if (!/[.:]/.test(v)) return true; // unknown 等
+  if (v.includes(':')) return v === '::1' || /^f[cd]|^fe[89ab]/.test(v);
+  return /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(v);
+}
+
+/** 限流用的键：IPv6 用户通常独占一个 /64 并频繁更换地址，按前 4 段归并；IPv4 原样 */
+export function ipKey(ip: string): string {
+  const v = ip.toLowerCase().replace(/^::ffff:(?=\d+\.)/, '');
+  if (!v.includes(':')) return v;
+  const [head, tail] = v.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const full = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+}

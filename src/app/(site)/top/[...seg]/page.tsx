@@ -6,28 +6,28 @@ import { pageMeta } from '@/lib/seo';
 import { getSeo } from '@/lib/settings';
 import { getSession } from '@/lib/session';
 import { latestWeekLabel } from '@/lib/lists';
-import { fmtCount, fmtGrowth } from '@/lib/format';
-import { rankQueryToSearch } from '@/lib/rank';
-import { MAX_ROWS } from '@/lib/constants';
+import { fmtCount, fmtDate } from '@/lib/format';
+import { moveScope, parseRankQuery, rankQueryToSearch } from '@/lib/rank';
+import { MAX_ROWS, SORTS } from '@/lib/constants';
 import { jsonForScript } from '@/lib/safe';
 import { getT } from '@/lib/i18n/server';
-import { parseTopSeg, resolveSpec, topLabels, topPageData, topPath, topWhere, Resolved, TOP_INDEX_MIN } from '@/lib/top';
+import { parseBy, parseTopSeg, resolveSpec, topLabels, topPageData, topPath, topWhere, Resolved, TOP_INDEX_MIN } from '@/lib/top';
 import PageHead from '@/components/PageHead';
-import RankTable from '@/components/RankTable';
 import RankList from '@/components/RankList';
 import AdSpot from '@/components/Ad';
 import { localeOf } from '@/lib/i18n';
+import { flagOf } from '@/lib/regions';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: { seg: string[] } };
+type Props = { params: { seg: string[] }; searchParams: { by?: string | string[] } };
 
 async function load(seg: string[]): Promise<Resolved | null> {
   const spec = parseTopSeg(seg);
   return spec ? resolveSpec(spec) : null;
 }
 
-export async function generateMetadata({ params }: Props) {
+export async function generateMetadata({ params, searchParams }: Props) {
   const r = await load(params.seg);
   if (!r) return {};
   const t = getT();
@@ -38,18 +38,19 @@ export async function generateMetadata({ params }: Props) {
     'top',
     { place, topic, week: week.label, n: agg._count.toLocaleString(localeOf(t.lang)), subs: agg._sum.subscriberCount ? fmtCount(agg._sum.subscriberCount, t.lang) : '—' },
     topPath(r.spec),
-    { noindex: agg._count < TOP_INDEX_MIN }
+    { noindex: agg._count < TOP_INDEX_MIN || searchParams.by !== undefined }
   );
 }
 
-export default async function TopPage({ params }: Props) {
+export default async function TopPage({ params, searchParams }: Props) {
+  const by = parseBy(searchParams.by);
   const r = await load(params.seg);
   if (!r) notFound();
   const t = getT();
   const lang = t.lang;
   const loc = localeOf(lang);
-  const [session, week, seo, data] = await Promise.all([getSession(), latestWeekLabel(), getSeo(), topPageData(r, lang)]);
-  const { stats: s, rows, growth, related } = data;
+  const [session, week, seo, data] = await Promise.all([getSession(), latestWeekLabel(), getSeo(), topPageData(r, lang, by)]);
+  const { stats: s, lead, rows, growth, declineN, related } = data;
   if (s.n === 0) {
     // 有效的国家/分类但还没收录频道：给空状态（noindex），不返回 404，首页分类入口可能指向这里
     const L0 = topLabels(r, lang);
@@ -57,7 +58,7 @@ export default async function TopPage({ params }: Props) {
       <>
         <PageHead crumbs={<><Link href="/">{t('首页')}</Link> / <Link href="/top">{t('榜单大全')}</Link></>} title={t('{place}{topic} YouTube 博主排行榜', L0).replace(/\s{2,}/g, ' ').trim()} />
         <main className="wrap">
-          <section className="card panel overlap rise" style={{ alignItems: 'flex-start' }}>
+          <section className="card panel " style={{ alignItems: 'flex-start' }}>
             <p style={{ margin: 0, color: '#4A5163' }}>{t('这个榜单暂时还没有收录频道。')}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <Link href="/top" className="btn-line">{t('浏览其他榜单')}</Link>
@@ -74,7 +75,7 @@ export default async function TopPage({ params }: Props) {
   const sp = (k: string, v?: Record<string, string | number>) => t(k, { ...L, ...v }).replace(/\s{2,}/g, ' ').trim();
   const h1 = sp('{place}{topic} YouTube 博主排行榜');
   const num = (n: number) => n.toLocaleString(loc);
-  const top = rows.filter((x) => x.subscriberCount !== null);
+  const top = lead.filter((x) => x.subscriberCount !== null);
 
   // 摘要：只写有数据支撑的句子
   const summary: string[] = [
@@ -85,13 +86,13 @@ export default async function TopPage({ params }: Props) {
   if (top.length >= 3) summary.push(sp('订阅最多的是 {a}（{as}），其次是 {b} 和 {c}。', { a: top[0].title, as: fmtCount(top[0].subscriberCount, lang), b: top[1].title, c: top[2].title }));
   else if (top.length) summary.push(sp('订阅最多的是 {a}（{as}）。', { a: top[0].title, as: fmtCount(top[0].subscriberCount, lang) }));
   if (s.median !== null) summary.push(sp('订阅中位数为 {m}，其中 {k} 个频道超过 100 万订阅。', { m: fmtCount(s.median, lang), k: num(s.million) }));
-  if (growth.length) summary.push(sp('本周涨粉最多的是 {g}，新增 {x} 订阅。', { g: growth[0].title, x: fmtGrowth(growth[0].weeklySubGrowth, lang) }));
+  if (growth.length) summary.push(sp('本周涨粉最多的是 {g}，新增 {x} 订阅。', { g: growth[0].title, x: fmtCount(growth[0].weeklySubGrowth, lang) }));
 
   const faq: { q: string; a: string }[] = [];
   if (top.length) faq.push({ q: sp('{place}{topic}订阅最多的 YouTube 频道是哪个？'), a: sp('按{week}的数据，是 {a}，订阅 {as}。', { week: week.label, a: top[0].title, as: fmtCount(top[0].subscriberCount, lang) }) });
   faq.push({ q: sp('TubeScope 收录了多少个{place}{topic} YouTube 频道？'), a: sp('共 {n} 个订阅 5 万以上的频道，其中 {k} 个超过 100 万订阅。', { n: num(s.n), k: num(s.million) }) });
-  if (growth.length) faq.push({ q: sp('本周{place}{topic}涨粉最快的 YouTube 频道是哪个？'), a: sp('{g}，本周新增 {x} 订阅。', { g: growth[0].title, x: fmtGrowth(growth[0].weeklySubGrowth, lang) }) });
-  faq.push({ q: t('榜单多久更新一次？'), a: t('每周一根据 YouTube Data API 的公开统计更新。订阅数为 YouTube 公开的 3 位有效数字值。') });
+  if (growth.length) faq.push({ q: sp('本周{place}{topic}涨粉最快的 YouTube 频道是哪个？'), a: sp('{g}，本周新增 {x} 订阅。', { g: growth[0].title, x: fmtCount(growth[0].weeklySubGrowth, lang) }) });
+  faq.push({ q: t('榜单多久更新一次？'), a: t('每天根据 YouTube Data API 的公开统计更新。订阅数为 YouTube 公开的 3 位有效数字值。') });
 
   const relTitle: Record<string, string> = {
     countries: sp('{topic}频道分布的国家'),
@@ -111,7 +112,12 @@ export default async function TopPage({ params }: Props) {
   if (r.country && r.category) crumbs.push({ name: L.country, href: topPath({ country: r.country.code }) });
   crumbs.push({ name: h1, href: topPath(r.spec) });
 
-  const qs = rankQueryToSearch({ country: r.country ? [r.country.code] : [], cat: r.category?.slug, lang: r.language || '' });
+  const qs = rankQueryToSearch({ country: r.country ? [r.country.code] : [], cat: r.category?.slug, lang: r.language || '', sort: by });
+  const total = by === 'decline' ? declineN : s.n;
+  // 没有增长数据的榜单不显示增长类标签，避免点进去全是空值
+  const tabs = SORTS.filter((x) => x.key === 'subs' || x.key === 'views' || (x.key === 'decline' ? declineN > 0 : s.growthN > 0));
+  const move = moveScope(parseRankQuery(Object.fromEntries(new URLSearchParams(qs))), !!r.category && !r.category.parentId);
+  const path = topPath(r.spec);
   const rankHref = '/rank?' + qs;
   const base = seo.siteUrl.replace(/\/$/, '');
   const jsonLd = seo.jsonLd
@@ -139,82 +145,68 @@ export default async function TopPage({ params }: Props) {
             <Link href={c.href}>{c.name}</Link>
           </span>
         ))}
-        title={h1}
-        sub={summary[0]}
+        title={<>{r.country && <span className="h-flag" aria-hidden="true">{flagOf(r.country.code)}</span>}{h1}</>}
+        sub={`${t('数据更新')} ${fmtDate(week.updated)} · ${t('{n} 个频道', { n: num(s.n) })}`}
       />
-      <main className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <section className="card kpi-grid overlap rise">
-          {kpis.map(([k, v, d]) => (
-            <div key={k}>
-              <div className="k">{k}</div>
-              <div className="v">{v}</div>
-              {d && <div className="d">{d}</div>}
-            </div>
-          ))}
+      <main className="wrap top-page">
+        <section className="card top-sum">
+          <p>{summary.join(t('@summary.join'))}</p>
+          <div className="top-kpis">
+            {kpis.map(([k, v, d]) => (
+              <div key={k}><span>{k}</span><b className="num">{v}</b>{d && <small>{d}</small>}</div>
+            ))}
+          </div>
         </section>
 
-        {summary.length > 1 && (
-          <section className="card panel rise">
-            <p style={{ margin: 0, lineHeight: 1.85, color: '#3A4154' }}>{summary.slice(1).join(t('@summary.join'))}</p>
-          </section>
+        {related[0] && (
+          <nav className="top-strip" aria-label={relTitle[related[0].title]}>
+            <b>{relTitle[related[0].title]}</b>
+            <div>
+              {related[0].links.map((l) => (
+                <Link key={l.href} href={l.href} prefetch={false}>{l.label} <i className="num">{num(l.n)}</i></Link>
+              ))}
+            </div>
+          </nav>
         )}
 
-        <section className="card rise" style={{ overflow: 'hidden' }}>
-          <div className="panel-h" style={{ padding: '20px 24px 14px', flexWrap: 'wrap' }}>
-            <div>
-              <h2 className="h2">{t('订阅数 Top {n}', { n: num(Math.min(MAX_ROWS, s.n)) })}</h2>
-              <p className="sub">{t('{week} · 按订阅数排序', { week: week.label })}</p>
+        <section className="card" style={{ overflow: 'hidden' }}>
+          <div className="top-tabs">
+            <div role="navigation" aria-label={t('排序')}>
+              {tabs.map((x) => (
+                <Link key={x.key} href={x.key === 'subs' ? path : `${path}?by=${x.key}`} scroll={false} prefetch={false} rel={x.key === 'subs' ? undefined : 'nofollow'} className={x.key === by ? 'on' : ''} aria-current={x.key === by ? 'page' : undefined}>{t(x.label)}</Link>
+              ))}
             </div>
-            <Link href={rankHref} className="btn-line" style={{ fontSize: 13 }}>
-              {t('在排行榜中筛选全部 {n} 个 →', { n: num(s.n) })}
-            </Link>
+            <Link href={rankHref} prefetch={false} className="more">{t('筛选与导出')} <span className="arrow" aria-hidden="true">→</span></Link>
           </div>
-          <RankList key={qs} initial={rows} total={s.n} query={qs} favorites={favs} loggedIn={!!session} />
+          <RankList key={qs} initial={rows} total={total} query={qs} favorites={favs} loggedIn={!!session} move={move} />
         </section>
 
         <AdSpot slot="top_banner" lang={lang} />
 
-        {growth.length > 0 && (
-          <section className="card rise" style={{ overflow: 'hidden' }}>
-            <div className="panel-h" style={{ padding: '20px 24px 14px' }}>
-              <div>
-                <h2 className="h2">{t('本周增长最快')}</h2>
-                <p className="sub">{t('按本周新增订阅排序')}</p>
-              </div>
+        <div className={related[1] ? 'dash-2' : ''}>
+          <section className="card panel">
+            <h2 className="h2">{t('常见问题')}</h2>
+            <div className="faq">
+              {faq.map((f) => (
+                <details key={f.q} open>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
             </div>
-            <RankTable rows={growth} mode="compact" />
+            <Link href="/methodology" prefetch={false} style={{ fontSize: 13 }}>{t('数据来源与统计方法')} <span className="arrow" aria-hidden="true">→</span></Link>
           </section>
-        )}
-
-        {related.length > 0 && (
-          <div className={related.length > 1 ? 'dash-2' : ''}>
-            {related.map((g) => (
-              <section key={g.title} className="card panel rise">
-                <h2 className="h2" style={{ fontSize: 18 }}>{relTitle[g.title]}</h2>
-                <div className="top-links">
-                  {g.links.map((l) => (
-                    <Link key={l.href} href={l.href}>
-                      <span>{l.label}</span>
-                      <b className="num">{num(l.n)}</b>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-
-        <section className="card panel rise">
-          <h2 className="h2" style={{ fontSize: 18 }}>{t('常见问题')}</h2>
-          <div className="faq">
-            {faq.map((f) => (
-              <details key={f.q} open>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+          {related[1] && (
+            <section className="card panel" style={{ alignSelf: 'start' }}>
+              <h2 className="h2">{relTitle[related[1].title]}</h2>
+              <div className="top-links">
+                {related[1].links.map((l) => (
+                  <Link key={l.href} href={l.href} prefetch={false}><span>{l.label}</span><b className="num">{num(l.n)}</b></Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </>
   );

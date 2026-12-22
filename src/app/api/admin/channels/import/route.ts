@@ -102,6 +102,7 @@ export const POST = api(async (req: Request) => {
     }
     await ensureCountry(country);
     if (existing) {
+      if ((youtubeId && existing.youtubeId !== youtubeId) || (handle && existing.handle !== handle)) data.lastCheckedAt = null;
       await db.channel.update({ where: { id: existing.id }, data });
       updatedN++;
     } else {

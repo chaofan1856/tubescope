@@ -5,7 +5,7 @@ import dayjs from 'dayjs';
 
 export default function JobsAdmin() {
   const { message } = App.useApp();
-  const [data, setData] = useState<{ jobs: any[]; hasKey: boolean }>({ jobs: [], hasKey: true });
+  const [data, setData] = useState<{ jobs: any[]; hasKey: boolean; quota?: { used: number; limit: number; search: number } }>({ jobs: [], hasKey: true });
   const load = () => fetch('/api/admin/jobs').then((r) => r.json()).then(setData);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function JobsAdmin() {
           <Popconfirm title="给所有开启周报的用户发送本周周报？" onConfirm={() => run('digest')}>
             <Button>发送周报</Button>
           </Popconfirm>
-          <Popconfirm title="立即采集全部频道？会消耗 YouTube API 配额（约每 50 个频道 1 单位）" onConfirm={() => run('collect')}>
+          <Popconfirm title="立即采集？只处理今天还没更新的频道，每 50 个消耗 1 单位配额" onConfirm={() => run('collect')}>
             <Button type="primary" disabled={!data.hasKey}>立即采集</Button>
           </Popconfirm>
         </Space>
@@ -41,16 +41,17 @@ export default function JobsAdmin() {
         style={{ marginBottom: 16 }}
         type="info"
         showIcon
-        message="定时采集由 GitHub Actions 每周一 UTC 02:00 运行（.github/workflows/weekly-collect.yml），也可以在这里手动触发。YouTube API 默认每天 10,000 单位配额，每 50 个频道消耗 1 单位。"
+        message={`采集容器（worker）每天北京时间 16～17 点自动运行（YouTube 配额重置之后），失败会自动重试并邮件通知管理员；也可以在这里手动触发。中断或配额不够时，下次会接着未完成的部分继续。${data.quota ? `今日配额已用 ${data.quota.used.toLocaleString()} / ${data.quota.limit.toLocaleString()}，搜索 ${data.quota.search} / 100 次。` : ''}`}
       />
       <Table scroll={{ x: 'max-content' }}
         rowKey="id"
         dataSource={data.jobs}
         columns={[
-          { title: '周', dataIndex: 'week', width: 100 },
-          { title: '状态', dataIndex: 'status', width: 90, render: (s) => <Tag color={s === 'success' ? 'green' : s === 'failed' ? 'red' : s === 'partial' ? 'orange' : 'processing'}>{s === 'success' ? '成功' : s === 'failed' ? '失败' : s === 'partial' ? '部分失败' : '运行中'}</Tag> },
+          { title: '采集日', dataIndex: 'day', width: 110, render: (d, r) => (d ? String(d).slice(0, 10) : r.week) },
+          { title: '状态', dataIndex: 'status', width: 90, render: (s) => <Tag color={s === 'success' ? 'green' : s === 'failed' ? 'red' : s === 'partial' ? 'orange' : 'processing'}>{s === 'success' ? '成功' : s === 'failed' ? '失败' : s === 'partial' ? '部分完成' : '运行中'}</Tag> },
           { title: '触发', dataIndex: 'trigger', width: 80, render: (t) => (t === 'manual' ? '手动' : '定时') },
           { title: '进度', key: 'p', width: 140, render: (_, r) => `${r.channelsUpdated.toLocaleString()} / ${r.channelsTotal.toLocaleString()}` },
+          { title: '新增频道', dataIndex: 'channelsAdded', width: 90, render: (n) => (n || 0).toLocaleString() },
           { title: '配额', dataIndex: 'quotaUsed', width: 80 },
           { title: '开始', dataIndex: 'startedAt', width: 160, render: (d) => dayjs(d).format('YYYY-MM-DD HH:mm') },
           { title: '耗时', key: 'd', width: 90, render: (_, r) => (r.finishedAt ? `${Math.round((+new Date(r.finishedAt) - +new Date(r.startedAt)) / 1000)} 秒` : '—') },

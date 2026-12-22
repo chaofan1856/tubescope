@@ -112,6 +112,11 @@ model Channel {
   weeklyViewGrowth      BigInt?
   recentVideos          Int? // 近 4 周发布视频数
   rankGlobal            Int?
+  rankCountry           Int? // 国家内名次
+  rankCategory          Int? // 一级分类内名次（含子分类）
+  rankMove              Int? // 与 7 天前相比的名次变化，正数 = 上升；国家、分类同理
+  rankMoveCountry       Int?
+  rankMoveCategory      Int?
   lockedFields          String[]          @default([]) // 手工锁定的字段，周更不覆盖，如 ["countryCode","categoryId"]
   source                String            @default("api") // api | manual | seed
   note                  String?
@@ -121,9 +126,11 @@ model Channel {
   publishedAt           DateTime?
   firstIndexedAt        DateTime          @default(now())
   lastSyncedAt          DateTime?
+  lastCheckedAt         DateTime? // 最近一次向 YouTube 查询的时间（包括没有返回的），采集按它决定今天还要查谁
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
   snapshots             ChannelSnapshot[]
+  daily                 ChannelDaily[]
   favorites             Favorite[]
 
   @@index([subscriberCount])
@@ -132,6 +139,7 @@ model Channel {
   @@index([status])
   @@index([handle])
   @@index([isChinese, status])
+  @@index([lastCheckedAt])
   // 另有列表排序用的部分索引（DESC NULLS LAST），见 migrations/20261219000000_list_sort_indexes
 }
 
@@ -148,6 +156,19 @@ model ChannelSnapshot {
 
   @@unique([channelId, week])
   @@index([week])
+}
+
+// 每日快照：用来计算 7 天、28 天增长，只保留最近 90 天；更早的历史看 ChannelSnapshot（每周一条）
+model ChannelDaily {
+  channelId       String
+  channel         Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  day             DateTime @db.Date
+  subscriberCount BigInt?
+  viewCount       BigInt?
+  videoCount      Int?
+
+  @@id([channelId, day])
+  @@index([day], type: Brin)
 }
 
 model Favorite {
@@ -253,11 +274,16 @@ model CollectionJob {
   channelsTotal   Int       @default(0)
   channelsUpdated Int       @default(0)
   quotaUsed       Int       @default(0)
+  searchUsed      Int       @default(0) // 搜索接口次数（单独的每日额度）
+  channelsAdded   Int       @default(0) // 本次新发现并入库的频道
+  day             DateTime? @db.Date // 采集日（太平洋时间日期，与 YouTube 配额重置一致）
   error           String?
   startedAt       DateTime  @default(now())
   heartbeatAt     DateTime  @default(now()) // 运行中每批更新；长时间不更新视为进程已中断
   finishedAt      DateTime?
   // 迁移中另有部分唯一索引：同一时间只允许一条 running 记录
+
+  @@index([day])
 }
 
 model AuditLog {

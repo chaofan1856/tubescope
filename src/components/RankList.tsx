@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'antd';
-import RankTable, { RankRow } from './RankTable';
+import RankTable, { MoveScope, RankRow } from './RankTable';
 import { MAX_ROWS } from '@/lib/constants';
 import { useT } from './LangProvider';
 import { localeOf } from '@/lib/i18n';
@@ -16,7 +16,8 @@ export default function RankList({
   query,
   favorites = [],
   loggedIn = false,
-  mode = 'full'
+  mode = 'full',
+  move
 }: {
   initial: RankRow[];
   total: number;
@@ -24,6 +25,7 @@ export default function RankList({
   favorites?: string[];
   loggedIn?: boolean;
   mode?: 'full' | 'ai';
+  move?: MoveScope; // 显示名次变化的范围，见 lib/rank 的 moveScope
 }) {
   const t = useT();
   const loc = localeOf(t.lang);
@@ -73,7 +75,7 @@ export default function RankList({
 
   return (
     <>
-      <RankTable rows={rows} favorites={favorites} loggedIn={loggedIn} mode={mode} />
+      <RankTable rows={rows} favorites={favorites} loggedIn={loggedIn} mode={mode} move={move} />
       <div ref={sentinel} className="list-foot">
         <span className="mute">{t('已显示 {a} / {b}', { a: rows.length.toLocaleString(loc), b: cap.toLocaleString(loc) })}</span>
         {more ? (

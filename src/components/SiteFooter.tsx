@@ -14,16 +14,18 @@ export default function SiteFooter() {
             <LogoMark />
             TubeScope
           </span>
-          <span>{t('收录订阅 5 万以上的 YouTube 频道，每周一更新排名与增长数据。')}</span>
+          <span>{t('收录订阅 5 万以上的 YouTube 频道，每日更新排名与增长数据。')}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <b>{t('产品')}</b>
           <Link href="/rank">{t('排行榜')}</Link>
           <Link href="/top">{t('榜单大全')}</Link>
+          <Link href="/compare">{t('频道对比')}</Link>
           <Link href="/distribution">{t('数据分布')}</Link>
           <Link href="/ai">{t('AI 博主')}</Link>
           <Link href="/chinese">{t('中文博主')}</Link>
           <Link href="/search">{t('搜索')}</Link>
+          <Link href="/methodology">{t('数据说明')}</Link>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <b>{t('账户')}</b>

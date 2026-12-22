@@ -24,7 +24,7 @@ export default async function SubmitPage({ searchParams }: Props) {
         <b style={{ fontSize: 16 }}>{t('收录规则')}</b>
         <ul style={{ paddingLeft: 18, margin: '10px 0 0' }} className="mute">
           <li>{t('订阅数 ≥ 5 万的公开频道可以收录')}</li>
-          <li>{t('审核通过后下次周更（每周一）出现在榜单')}</li>
+          <li>{t('审核通过后，下次每日更新时出现在榜单')}</li>
           <li>{t('认领：把验证码临时写进频道简介即可完成验证，认领后可修改国家与分类')}</li>
           <li>{t('纠错：国家、分类、AI 标注等信息有误时提交，审核通过后人工锁定，周更不会覆盖')}</li>
           <li>{t('审核结果会通过邮件通知你')}</li>

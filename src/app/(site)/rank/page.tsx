@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { cdb } from '@/lib/cache';
 import { pageMeta } from '@/lib/seo';
 import { plain } from '@/lib/format';
-import { parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
+import { moveScope, parseRankQuery, queryRank, rankQueryToSearch } from '@/lib/rank';
 import { categoryOptions, countryOptions, latestWeekLabel } from '@/lib/lists';
 import { getSession } from '@/lib/session';
 import { MAX_ROWS } from '@/lib/constants';
@@ -34,7 +34,7 @@ export async function generateMetadata({ searchParams }: Props) {
   const week = await latestWeekLabel();
   const lang = getLang();
   const heading = rankHeading(lang, country, category);
-  const meta = await pageMeta('rank', { country, category, week: week.label, heading, desc: lang === 'zh' ? '' : translate(lang, '每周一采集') }, '/rank' + (q.cat ? `?cat=${q.cat}` : q.country.length === 1 ? `?country=${q.country[0]}` : ''));
+  const meta = await pageMeta('rank', { country, category, week: week.label, heading, desc: lang === 'zh' ? '' : translate(lang, '每日采集') }, '/rank' + (q.cat ? `?cat=${q.cat}` : q.country.length === 1 ? `?country=${q.country[0]}` : ''));
   // 带复杂筛选、翻页、排序的组合页不收录，避免重复内容
   // 只有「无参数」「单个分类」「单个国家」三种页面收录；其他任何参数（hl 除外）都 noindex
   const keys = Object.keys(searchParams).filter((k) => k !== 'hl' && searchParams[k] !== undefined && searchParams[k] !== '');
@@ -52,6 +52,7 @@ export default async function RankPage({ searchParams }: Props) {
   const shown = Math.min(result.total, MAX_ROWS);
   const qs = rankQueryToSearch(q);
   const num = (n: number) => n.toLocaleString(localeOf(t.lang));
+  const topCat = !!q.cat && (await cdb.category.findUnique({ where: { slug: q.cat }, select: { parentId: true } }))?.parentId === null;
   const title = rankHeading(t.lang, country, category);
 
   return (
@@ -81,7 +82,7 @@ export default async function RankPage({ searchParams }: Props) {
           <span className="mute" style={{ fontSize: 13 }}>{t('{week} · 共 {n} 个', { week: week.label, n: num(result.total) })}</span>
           <SortBar sort={q.sort} exportQuery={qs} loggedIn={!!session} />
         </div>
-        <RankList key={qs} initial={rows} total={result.total} query={qs} favorites={favs} loggedIn={!!session} />
+        <RankList key={qs} initial={rows} total={result.total} query={qs} favorites={favs} loggedIn={!!session} move={moveScope(q, topCat)} />
       </section>
     </main>
     </>

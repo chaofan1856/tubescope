@@ -21,7 +21,7 @@ export default function BarList({ items, color = '#2438E8', lang = 'zh' }: { ite
           </div>
         );
         return it.href ? (
-          <Link key={it.label} href={it.href} style={{ display: 'block', borderRadius: 8 }}>
+          <Link key={it.label} href={it.href} prefetch={false} style={{ display: 'block', borderRadius: 8 }}>
             {row}
           </Link>
         ) : (

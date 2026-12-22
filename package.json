@@ -12,6 +12,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "collect": "tsx scripts/collect.ts",
+    "worker": "tsx scripts/worker.ts",
     "digest": "tsx scripts/digest.ts",
     "postinstall": "prisma generate"
   },

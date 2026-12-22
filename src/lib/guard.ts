@@ -1,12 +1,18 @@
 // 反爬：在 middleware 里对每个请求做检查（Edge 运行时，不能引用数据库和 Node 模块）。
 //
+// 原则：宁可放过慢速爬虫，也不挡正常访客。
 // 1. 识别抓取程序：空 User-Agent、curl / python-requests / Scrapy / 无头浏览器等直接拒绝。
-// 2. 按 IP 限流：页面、接口、预加载分开计数，短窗口防突发，长窗口防慢速爬取。
-//    已登录用户额度 ×3，自称搜索引擎的 ×2（UA 可伪造，不给其他豁免）；考虑到运营商 NAT 多人共用一个 IP，额度留得比较宽。
-// 3. 屡次超限：30 分钟内超限 5 次，封禁 30 分钟。
-// 4. 蜜罐：页脚有一个对人不可见、robots.txt 禁止抓取的链接，访问它的程序直接封禁 1 小时。
+// 2. 按 IP 限流：页面、接口、预加载分开计数。额度按「多人共用一个出口 IP」留宽；已登录用户和自称搜索引擎的 ×3。
+//    超限只是暂时返回 429，窗口过去自动恢复。
+// 3. 封禁只针对明显的程序：收到 429 后仍不停手、请求量达到额度 3 倍才记一次违规，30 分钟内 3 次封 15 分钟。
+//    预加载是浏览器自动发的，永远不记违规。
+// 4. 蜜罐：访问页脚隐藏链接（robots.txt 已禁止）的程序封 30 分钟。
+// 5. 封禁按「IP + User-Agent」，同一出口 IP 下的其他人不受影响；已登录用户不受封禁影响。
+// 6. 取不到真实访客 IP（内网地址、unknown，多为代理没配好）时，所有人会共用一个计数，因此额度 ×20 且不封禁。
 //
 // 计数存在进程内存里，单实例部署足够；多实例部署请把 Map 换成 Redis 等共享存储。
+
+import { ipKey, isSharedIp } from './ip';
 
 export type GuardKind = 'page' | 'prefetch' | 'api';
 
@@ -17,24 +23,25 @@ const BAD_UA =
 // [窗口毫秒, 次数]
 const LIMITS: Record<GuardKind, [number, number][]> = {
   page: [
-    [10_000, 30],
-    [5 * 60_000, 200]
-  ],
-  // 预加载请求也计入 5 分钟长窗口，避免伪造预加载请求头绕过页面限流
-  prefetch: [
-    [60_000, 300],
-    [5 * 60_000, 600]
-  ],
-  api: [
     [10_000, 60],
     [5 * 60_000, 600]
+  ],
+  // 预加载和站内无刷新跳转
+  prefetch: [
+    [60_000, 400],
+    [5 * 60_000, 1000]
+  ],
+  api: [
+    [10_000, 100],
+    [5 * 60_000, 1200]
   ]
 };
 
 const STRIKE_WINDOW = 30 * 60_000;
-const STRIKES_TO_BAN = 5;
-const BAN_MS = 30 * 60_000;
-const TRAP_BAN_MS = 60 * 60_000;
+const STRIKE_AT = 3; // 请求量达到额度的几倍才记违规
+const STRIKES_TO_BAN = 3;
+const BAN_MS = 15 * 60_000;
+const TRAP_BAN_MS = 30 * 60_000;
 
 const hits = new Map<string, { n: number; reset: number }>();
 const strikes = new Map<string, { n: number; reset: number }>();
@@ -60,12 +67,12 @@ function count(key: string, windowMs: number, now: number) {
   return b;
 }
 
-function strike(ip: string, now: number) {
-  const s = strikes.get(ip);
-  if (!s || s.reset <= now) strikes.set(ip, { n: 1, reset: now + STRIKE_WINDOW });
+function strike(who: string, now: number) {
+  const s = strikes.get(who);
+  if (!s || s.reset <= now) strikes.set(who, { n: 1, reset: now + STRIKE_WINDOW });
   else if (++s.n >= STRIKES_TO_BAN) {
-    banned.set(ip, now + BAN_MS);
-    strikes.delete(ip);
+    banned.set(who, now + BAN_MS);
+    strikes.delete(who);
   }
 }
 
@@ -78,31 +85,38 @@ export function isGoodBot(ua: string) {
 export function checkRequest(o: { ip: string; ua: string; path: string; kind: GuardKind; loggedIn: boolean }): GuardResult {
   const now = Date.now();
   sweep(now);
-  const { ip, ua, path, kind } = o;
-  const goodBot = isGoodBot(ua);
+  const { ua, path, kind, loggedIn } = o;
+  const ip = ipKey(o.ip);
+  const shared = isSharedIp(o.ip);
+  const canBan = !shared && !loggedIn;
+  const who = `${ip}|${ua.slice(0, 200)}`;
 
-  const until = banned.get(ip);
-  if (until && until > now) return { status: 403, reason: 'banned', retryAfter: Math.ceil((until - now) / 1000) };
+  if (canBan) {
+    const until = banned.get(who);
+    if (until && until > now) return { status: 403, reason: 'banned', retryAfter: Math.ceil((until - now) / 1000) };
+  }
 
-  // 蜜罐对所有人生效：User-Agent 可以伪造成搜索引擎，而真正的搜索引擎遵守 robots.txt，不会访问这里
+  // 蜜罐：User-Agent 可以伪造成搜索引擎，而真正的搜索引擎遵守 robots.txt，不会访问这里
   if (path.startsWith('/hp/')) {
-    banned.set(ip, now + TRAP_BAN_MS);
-    return { status: 403, reason: 'trap', retryAfter: TRAP_BAN_MS / 1000 };
+    if (canBan) banned.set(who, now + TRAP_BAN_MS);
+    return { status: 403, reason: 'trap', retryAfter: canBan ? TRAP_BAN_MS / 1000 : 0 };
   }
 
   if (!ua.trim() || BAD_UA.test(ua)) return { status: 403, reason: 'ua', retryAfter: 0 };
 
-  // 搜索引擎的 User-Agent 无法在这里验证真假（需要反向 DNS），所以只给 2 倍额度，不给其他豁免
-  const factor = o.loggedIn ? 3 : goodBot ? 2 : 1;
-  for (const [win, max] of LIMITS[kind]) {
+  // 搜索引擎的 User-Agent 无法在这里验证真假（需要反向 DNS），所以只放宽额度，不给其他豁免
+  const factor = shared ? 20 : loggedIn || isGoodBot(ua) ? 3 : 1;
+  let over: GuardResult = null;
+  for (const [win, base] of LIMITS[kind]) {
+    const max = base * factor;
     const b = count(`${kind}:${win}:${ip}`, win, now);
-    if (b.n > max * factor) {
-      // 同一窗口内只记一次违规
-      if (b.n === max * factor + 1) strike(ip, now);
-      return { status: 429, reason: 'rate', retryAfter: Math.ceil((b.reset - now) / 1000) };
-    }
+    if (b.n <= max) continue;
+    // 同一窗口内只记一次违规
+    if (canBan && kind !== 'prefetch' && b.n === max * STRIKE_AT) strike(who, now);
+    over = { status: 429, reason: 'rate', retryAfter: Math.ceil((b.reset - now) / 1000) };
+    break; // 被短窗口挡下的请求不占用长窗口额度
   }
-  return null;
+  return over;
 }
 
 export { ipFromHeaders as requestIp } from './ip';

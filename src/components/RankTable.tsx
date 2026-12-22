@@ -28,7 +28,28 @@ export type RankRow = {
   isChinese: boolean;
   aiShare: number | null;
   trend: number[];
+  rankMove?: number | null;
+  rankMoveCountry?: number | null;
+  rankMoveCategory?: number | null;
 };
+
+export type MoveScope = 'global' | 'country' | 'category';
+const MOVE_FIELD = { global: 'rankMove', country: 'rankMoveCountry', category: 'rankMoveCategory' } as const;
+
+/** 与 7 天前相比的名次变化。没有数据时留空 */
+function Move({ r, scope }: { r: RankRow; scope?: MoveScope }) {
+  const t = useT();
+  const n = scope ? r[MOVE_FIELD[scope]] : null;
+  if (n === null || n === undefined) return null;
+  if (n === 0) return <span className="mv" title={t('名次与 7 天前相同')}>–</span>;
+  const up = n > 0;
+  const label = t(up ? '名次较 7 天前上升 {n}' : '名次较 7 天前下降 {n}', { n: Math.abs(n) });
+  return (
+    <span className={`mv ${up ? 'up' : 'dn'}`} title={label} aria-label={label}>
+      {up ? '▲' : '▼'}{Math.abs(n)}
+    </span>
+  );
+}
 
 export function FavoriteButton({ channelId, initial, loggedIn }: { channelId: string; initial: boolean; loggedIn: boolean }) {
   const [on, setOn] = useState(initial);
@@ -57,13 +78,15 @@ export default function RankTable({
   startRank = 1,
   favorites = [],
   loggedIn = false,
-  mode = 'full'
+  mode = 'full',
+  move
 }: {
   rows: RankRow[];
   startRank?: number;
   favorites?: string[];
   loggedIn?: boolean;
   mode?: 'full' | 'compact' | 'ai';
+  move?: MoveScope;
 }) {
   const t = useT();
   const lang = t.lang;
@@ -81,7 +104,7 @@ export default function RankTable({
   const makeCols = useMemo(() => {
   const fav = new Set(favorites);
   return (start: number): ColumnsType<RankRow> => [
-    { title: '#', key: 'rank', width: 64, render: (_v, _r, i) => <RankBadge n={start + i} /> },
+    { title: '#', key: 'rank', width: move ? 86 : 64, render: (_v, r, i) => <span className="rk-cell"><RankBadge n={start + i} /><Move r={r} scope={move} /></span> },
     {
       title: t('频道'),
       key: 'title',
@@ -140,11 +163,11 @@ export default function RankTable({
     ...(mode !== 'compact' ? [{ title: '', key: 'fav', width: 56, render: (_v: unknown, r: RankRow) => <FavoriteButton channelId={r.id} initial={fav.has(r.id)} loggedIn={loggedIn} /> }] : [])
   ];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, lang, loggedIn, favorites]);
+  }, [mode, lang, loggedIn, favorites, move]);
   const mobile = (
     <div className="m-list only-m">
       {rows.map((r, i) => (
-        <MobileRow key={r.id} r={r} n={startRank + i} mode={mode} />
+        <MobileRow key={r.id} r={r} n={startRank + i} mode={mode} move={move} />
       ))}
       {!rows.length && <div className="m-empty">{t('没有符合条件的频道，试试放宽筛选条件')}</div>}
     </div>
@@ -183,14 +206,14 @@ const ChunkTable = memo(
 );
 
 // 移动端卡片行：排名 / 头像 / 名称与国家分类 / 订阅与周增长。memo 后滚动加载只渲染新增的行
-const MobileRow = memo(function MobileRow({ r, n, mode }: { r: RankRow; n: number; mode: 'full' | 'compact' | 'ai' }) {
+const MobileRow = memo(function MobileRow({ r, n, mode, move }: { r: RankRow; n: number; mode: 'full' | 'compact' | 'ai'; move?: MoveScope }) {
   const t = useT();
   const lang = t.lang;
   const ctry = r.countryCode ? countryLabel(r.countryCode, r.country?.name, lang) : t('未知国家');
   const meta = mode === 'ai' ? [r.aiSubcategory ? t(r.aiSubcategory) : null, ctry] : [ctry, categoryLabel(r.category, lang)];
   return (
     <Link href={`/channel/${r.id}`} prefetch={false} className="m-row">
-      <RankBadge n={n} />
+      <span className="rk-cell"><RankBadge n={n} /><Move r={r} scope={move} /></span>
       <ChannelAvatar title={r.title} src={r.thumbnailUrl} />
       <span style={{ minWidth: 0 }}>
         <span className="t">{r.title}</span>

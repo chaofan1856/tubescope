@@ -11,12 +11,13 @@ export default function TopicSwitch({ active }: { active: 'ai' | 'chinese' }) {
     { key: 'chinese', href: '/chinese', label: t('中文博主'), icon: <GlobalOutlined /> }
   ];
   return (
-    <nav aria-label={t('专题')} style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.18)' }}>
+    <nav aria-label={t('专题')} className="topic-sw">
       {items.map((i) => (
         <Link
           key={i.key}
           href={i.href}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700, color: active === i.key ? '#0E1222' : '#fff', background: active === i.key ? '#fff' : 'transparent' }}
+          className={active === i.key ? 'on' : ''}
+          aria-current={active === i.key ? 'page' : undefined}
         >
           {i.icon}
           {i.label}

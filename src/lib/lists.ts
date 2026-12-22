@@ -26,12 +26,14 @@ export async function newMillion(take = 10): Promise<RankRow[]> {
   return plain(hit.map((r) => ({ ...r, trend: trends[r.id] || [] }))) as RankRow[];
 }
 
-/** 最近一次周更的周数；label 按当前界面语言（第 50 周 / Week 50） */
+/** 最近一次采集所在的周数；label 按当前界面语言（第 50 周 / Week 50） */
 export async function latestWeekLabel() {
   const t = getT();
   const last = await cdb.channelSnapshot.findFirst({ orderBy: { weekStart: 'desc' }, select: { week: true, weekStart: true } });
   if (!last) return { label: t('第 {n} 周', { n: isoWeek().week }), updated: null as Date | null };
-  return { label: t('第 {n} 周', { n: Number(last.week.split('-W')[1]) }), updated: last.weekStart };
+  // 更新日期取最近一次采集完成的时间；还没有采集记录（只有样例数据）时用快照所在周
+  const job = await cdb.collectionJob.findFirst({ where: { status: { in: ['success', 'partial'] } }, orderBy: { finishedAt: 'desc' }, select: { finishedAt: true } });
+  return { label: t('第 {n} 周', { n: Number(last.week.split('-W')[1]) }), updated: job?.finishedAt ?? last.weekStart };
 }
 
 export async function categoryOptions() {

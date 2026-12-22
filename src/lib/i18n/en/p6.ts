@@ -33,7 +33,7 @@ const dict: Record<string, string> = {
   '覆盖国家/地区': 'Countries/regions',
   '可收录的榜单页': 'Indexable ranking pages',
   '数据更新': 'Data updates',
-  '每周一': 'Every Monday',
+  "每天": "Every day",
   'TubeScope 全部功能免费使用，网站靠广告维持运营。广告只出现在固定广告位，不插入榜单列表，也不影响任何排名。': 'Every TubeScope feature is free; the site is funded by ads. Ads appear only in fixed slots, never inside ranking lists, and never affect any ranking.',
   '广告位': 'Ad slots',
   '共 {n} 种广告位，价格按位置和周期报价。': '{n} slot types, priced by placement and duration.',

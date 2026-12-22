@@ -23,6 +23,14 @@ export const PATCH = api(async (req: Request, { params }: Ctx) => {
   const data = toChannelData(v);
   if (data.youtubeId && data.youtubeId !== before.youtubeId && (await db.channel.findUnique({ where: { youtubeId: data.youtubeId } }))) throw new HttpError(409, '该 YouTube 频道 ID 已被其他频道使用');
   await ensureCountry(data.countryCode);
+  const newId = data.youtubeId !== undefined && data.youtubeId !== before.youtubeId;
+  // 换了频道 ID 或 handle：下次采集优先重新查询
+  if (newId || (data.handle !== undefined && data.handle !== before.handle)) data.lastCheckedAt = null;
+  // 改成另一个频道：旧频道的每日快照不能用来计算新频道的增长
+  if (newId && before.youtubeId) {
+    await db.channelDaily.deleteMany({ where: { channelId: params.id } });
+    Object.assign(data, { weeklySubGrowth: null, weeklyGrowthRate: null, fourWeekSubGrowth: null, weeklyViewGrowth: null, recentVideos: null });
+  }
   const after = await db.channel.update({ where: { id: params.id }, data });
   await audit(s.uid, 'update', 'channel', params.id, before, after);
   return { ok: true };
@@ -39,7 +47,7 @@ export const DELETE = api(async (req: Request, { params }: Ctx) => {
   } else {
     // 采集会自动恢复备注以「采集未返回」开头的下榜频道；管理员手动下榜时改掉这个备注，避免被自动恢复
     const autoNote = before.note?.startsWith('采集未返回');
-    await db.channel.update({ where: { id: params.id }, data: { status: 'REMOVED', ...(autoNote ? { note: `管理员下榜（${new Date().toISOString().slice(0, 10)}）` } : {}) } });
+    await db.channel.update({ where: { id: params.id }, data: { status: 'REMOVED', weeklySubGrowth: null, weeklyGrowthRate: null, fourWeekSubGrowth: null, weeklyViewGrowth: null, recentVideos: null, ...(autoNote ? { note: `管理员下榜（${new Date().toISOString().slice(0, 10)}）` } : {}) } });
     await audit(s.uid, 'remove', 'channel', params.id, { status: before.status }, { status: 'REMOVED' });
   }
   return { ok: true };

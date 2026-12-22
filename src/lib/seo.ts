@@ -15,20 +15,24 @@ export const PAGE_TYPES: { key: string; name: string; vars: string[] }[] = [
   { key: 'search', name: '搜索结果', vars: ['siteName', 'q'] },
   { key: 'advertise', name: '广告投放', vars: ['siteName'] },
   { key: 'top', name: '长尾榜单页', vars: ['siteName', 'place', 'topic', 'week', 'n', 'subs'] },
-  { key: 'topIndex', name: '榜单大全', vars: ['siteName'] }
+  { key: 'topIndex', name: '榜单大全', vars: ['siteName'] },
+  { key: 'compare', name: '频道对比', vars: ['siteName'] },
+  { key: 'methodology', name: '数据说明', vars: ['siteName'] }
 ];
 
 export const SEO_TEMPLATE_DEFAULTS: Record<string, { title: string; description: string; noindex?: boolean }> = {
-  home: { title: '{siteName} - 全球 YouTube 博主排行榜与增长数据', description: '按国家、分类、订阅层级查询全球订阅 5 万以上的 YouTube 频道排名，每周更新订阅与播放增长。' },
-  rank: { title: '{country}{category}YouTube 频道排行榜（{week}）- {siteName}', description: '{country}{category}YouTube 频道订阅数排名、周增长与 12 周趋势，每周一更新。' },
+  home: { title: '{siteName} - 全球 YouTube 博主排行榜与增长数据', description: '按国家、分类、订阅层级查询全球订阅 5 万以上的 YouTube 频道排名，每日更新订阅与播放增长。' },
+  rank: { title: '{country}{category}YouTube 频道排行榜（{week}）- {siteName}', description: '{country}{category}YouTube 频道订阅数排名、周增长与 12 周趋势，每日更新。' },
   channel: { title: '{channel} 订阅数 {subscribers}，排名与增长趋势 - {siteName}', description: '{channel}（{country} · {category}）当前订阅 {subscribers}，查看每周订阅、播放增长与各维度排名。' },
-  ai: { title: 'AI 博主排行榜（{week}）- {siteName}', description: '订阅 5 万以上的 AI 博主排名：AI 资讯、工具测评、编程开发、论文解读等子类，每周更新。' },
-  chinese: { title: '中文 YouTube 博主排行榜（{week}）- {siteName}', description: '订阅 5 万以上的中文 YouTube 博主排名，按中国大陆、台湾、香港、马来西亚、新加坡等地区查看，每周更新。' },
+  ai: { title: 'AI 博主排行榜（{week}）- {siteName}', description: '订阅 5 万以上的 AI 博主排名：AI 资讯、工具测评、编程开发、论文解读等子类，每日更新。' },
+  chinese: { title: '中文 YouTube 博主排行榜（{week}）- {siteName}', description: '订阅 5 万以上的中文 YouTube 博主排名，按中国大陆、台湾、香港、马来西亚、新加坡等地区查看，每日更新。' },
   distribution: { title: 'YouTube 博主数据分布 - {siteName}', description: '全球 YouTube 频道按订阅层级、国家、分类的分布情况。' },
   search: { title: '搜索「{q}」- {siteName}', description: '在 {siteName} 中搜索 YouTube 频道。', noindex: true },
   advertise: { title: '广告投放 - {siteName}', description: '在 {siteName} 投放广告：导航下方通栏、频道详情页、专题榜赞助等广告位，触达关注 YouTube 博主数据的运营、品牌与创作者。' },
-  top: { title: '{place}{topic} YouTube 博主排行榜 Top 100（{week}）- {siteName}', description: '{place}{topic}订阅最多的 YouTube 频道排名：共收录 {n} 个订阅 5 万以上的频道，合计订阅 {subs}。每周一更新订阅数与增长。' },
-  topIndex: { title: 'YouTube 博主榜单大全：按国家、分类、语言 - {siteName}', description: '按国家、分类、语言以及国家 × 分类组合浏览 YouTube 博主排行榜，每周更新。' }
+  top: { title: '{place}{topic} YouTube 博主排行榜 Top 100（{week}）- {siteName}', description: '{place}{topic}订阅最多的 YouTube 频道排名：共收录 {n} 个订阅 5 万以上的频道，合计订阅 {subs}。每日更新订阅数与增长。' },
+  topIndex: { title: 'YouTube 博主榜单大全：按国家、分类、语言 - {siteName}', description: '按国家、分类、语言以及国家 × 分类组合浏览 YouTube 博主排行榜，每日更新。' },
+  compare: { title: 'YouTube 频道对比：订阅、播放与增长 - {siteName}', description: '免费对比最多 4 个 YouTube 频道的订阅数、播放量、周增长和名次，结果可以用链接分享。' },
+  methodology: { title: '数据来源与统计方法 - {siteName}', description: '说明 {siteName} 的数据来源、收录标准、更新频率，以及排名、增长和名次变化的计算方式。' }
 };
 
 

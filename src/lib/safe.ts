@@ -18,6 +18,11 @@ export function isSafePath(p: string): boolean {
   return p.startsWith('/') && !p.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(p);
 }
 
+/** 去掉空字符和不成对的代理字符：PostgreSQL 不接受，批量写入时一条就会让整批失败 */
+export function cleanText(s: string): string {
+  return s.replace(/\u0000/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
+}
+
 /** 用于 <script type="application/ld+json">，防止 </script> 截断 */
 export function jsonForScript(v: unknown): string {
   return JSON.stringify(v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');

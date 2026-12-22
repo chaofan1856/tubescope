@@ -60,7 +60,7 @@ const dict: Record<string, string> = {
   '提交收录 / 认领 / 纠错': 'Submit / Claim / Suggest a fix',
   '收录规则': 'Listing rules',
   '订阅数 ≥ 5 万的公开频道可以收录': 'Public channels with 50K+ subscribers can be listed',
-  '审核通过后下次周更（每周一）出现在榜单': 'Approved channels appear in the rankings after the next weekly update (Mondays)',
+  "审核通过后，下次每日更新时出现在榜单": "Approved channels appear in the rankings after the next daily update",
   '认领：把验证码临时写进频道简介即可完成验证，认领后可修改国家与分类':
     'Claim: temporarily add the verification code to your channel description to verify. Once claimed, you can edit the country and category.',
   '纠错：国家、分类、AI 标注等信息有误时提交，审核通过后人工锁定，周更不会覆盖':

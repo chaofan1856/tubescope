@@ -52,8 +52,8 @@ function Mock({ pos }: { pos: Pos }) {
       ) : (
         <>
           <rect x="1" y="1" width="158" height="98" rx="6" fill="#fff" stroke="#E2E5EE" />
-          <rect x="1" y="1" width="158" height="10" rx="6" fill="#141A33" />
-          <rect x="1" y="6" width="158" height="5" fill="#141A33" />
+          <rect x="1" y="1" width="158" height="10" rx="6" fill="#C9CEDC" />
+          <rect x="1" y="6" width="158" height="5" fill="#C9CEDC" />
           {pos === 'top' && hl(1, 11, 158, 6)}
           {pos === 'detailTop' || pos === 'detailSide' ? (
             <>
@@ -65,7 +65,7 @@ function Mock({ pos }: { pos: Pos }) {
             </>
           ) : pos === 'home' ? (
             <>
-              <rect x="1" y={17} width="158" height="22" fill="#1B2045" />
+              <rect x="1" y={17} width="158" height="22" fill="#E3E6EF" />
               {hl(6, 44, 46, 16)}
               {hl(57, 44, 46, 16)}
               {block(108, 44, 46, 16, 'p')}
@@ -73,7 +73,7 @@ function Mock({ pos }: { pos: Pos }) {
             </>
           ) : (
             <>
-              <rect x="1" y={pos === 'top' ? 17 : 11} width="158" height="16" fill="#1B2045" />
+              <rect x="1" y={pos === 'top' ? 17 : 11} width="158" height="16" fill="#E3E6EF" />
               {pos === 'list' || pos === 'topic' ? hl(6, 34, 148, 9) : block(6, 34, 148, 9, 'f')}
               {block(6, 47, 148, 8, 'r1')}
               {block(6, 58, 148, 8, 'r2')}
@@ -101,7 +101,7 @@ export default async function AdvertisePage() {
     [t('收录频道'), channels.toLocaleString(loc)],
     [t('覆盖国家/地区'), countries.toLocaleString(loc)],
     [t('可收录的榜单页'), lists.toLocaleString(loc)],
-    [t('数据更新'), t('每周一')]
+    [t('数据更新'), t('每天')]
   ];
 
   return (
@@ -148,7 +148,7 @@ export default async function AdvertisePage() {
         <section className="hero adv-cta rise">
           <div style={{ position: 'relative' }}>
             <b style={{ fontSize: 22 }}>{t('预订广告位')}</b>
-            <p style={{ margin: '6px 0 0', color: '#C5CAD8' }}>{t('告诉我们想投放的位置、周期和推广内容，我们会回复报价和可预订的档期。')}</p>
+            <p style={{ margin: '6px 0 0', color: 'var(--mut)' }}>{t('告诉我们想投放的位置、周期和推广内容，我们会回复报价和可预订的档期。')}</p>
           </div>
           {mail ? (
             <a href={mail} className="btn-grad" style={{ position: 'relative' }}>{t('邮件咨询')}</a>

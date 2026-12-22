@@ -22,6 +22,7 @@ export type RankQuery = {
   sort: string;
 };
 
+const LIMIT = 1e15;
 type SP = Record<string, string | string[] | undefined>;
 
 function one(v: string | string[] | undefined) {
@@ -31,7 +32,8 @@ function num(v: string | string[] | undefined) {
   const s = one(v);
   if (!s) return undefined;
   const n = Number(s);
-  return Number.isFinite(n) ? n : undefined;
+  // 限制范围，避免超出数据库整数上限导致报错
+  return Number.isFinite(n) ? Math.max(-LIMIT, Math.min(LIMIT, n)) : undefined;
 }
 
 export function parseRankQuery(sp: SP, extra: Partial<RankQuery> = {}): RankQuery {
@@ -75,7 +77,8 @@ export async function buildWhere(q: RankQuery): Promise<Prisma.ChannelWhereInput
     and.push({ subscriberCount: { ...(min !== undefined ? { gte: BigInt(Math.floor(min)) } : {}), ...(max !== undefined ? { lt: BigInt(Math.floor(max)) } : {}) } });
   }
   if (q.rate !== undefined) and.push({ weeklyGrowthRate: { gte: q.rate / 100 } });
-  if (q.recent !== undefined) and.push({ recentVideos: { gte: Math.ceil(q.recent) } });
+  if (q.recent !== undefined) and.push({ recentVideos: { gte: Math.min(1e9, Math.ceil(q.recent)) } });
+  if (q.sort === 'decline') and.push({ weeklySubGrowth: { lt: 0 } });
   if (q.lang) and.push({ language: q.lang });
   if (q.hideHidden) and.push({ hiddenSubscriberCount: false });
   if (q.newOnly) and.push({ firstIndexedAt: { gte: weekStart() } });
@@ -107,6 +110,8 @@ function primaryOrder(sort: string): Prisma.ChannelOrderByWithRelationInput[] {
       return [desc('weeklyGrowthRate'), desc('subscriberCount')];
     case 'growth4':
       return [desc('fourWeekSubGrowth'), desc('subscriberCount')];
+    case 'decline':
+      return [{ weeklySubGrowth: { sort: 'asc', nulls: 'last' } }, desc('subscriberCount')];
     case 'views':
       return [desc('viewCount')];
     default:
@@ -137,7 +142,10 @@ export const listSelect = {
   isAi: true,
   aiSubcategory: true,
   isChinese: true,
-  aiShare: true
+  aiShare: true,
+  rankMove: true,
+  rankMoveCountry: true,
+  rankMoveCategory: true
 } satisfies Prisma.ChannelSelect;
 
 /**
@@ -170,6 +178,21 @@ export async function trendsFor(ids: string[]): Promise<Record<string, number[]>
     (out[s.channelId] ||= []).length < 12 && out[s.channelId].unshift(Number(s.subscriberCount));
   }
   return out;
+}
+
+export type MoveScope = 'global' | 'country' | 'category';
+
+/**
+ * 当前列表能不能显示名次变化。只有按订阅数排序、且范围正好是「全部」「单个国家」「单个一级分类」时，
+ * 列表名次才和每天计算的名次一致；其他筛选下显示会误导，所以不显示。
+ */
+export function moveScope(q: RankQuery, topCategory: boolean): MoveScope | undefined {
+  const rest = rankQueryToSearch({ ...q, country: [], cat: '' });
+  if (rest || q.sort !== 'subs') return undefined;
+  if (!q.country.length && !q.cat) return 'global';
+  if (q.country.length === 1 && !q.cat && q.country[0] !== 'unknown') return 'country';
+  if (!q.country.length && q.cat && topCategory) return 'category';
+  return undefined;
 }
 
 export function rankQueryToSearch(q: Partial<RankQuery>) {

@@ -70,7 +70,7 @@ export default async function Home() {
           {week.updated ? t('{week}数据已更新 · {date}', { week: week.label, date: fmtDate(week.updated) }) : t('{week}数据待首次采集', { week: week.label })}
         </span>
         <h1 className="hero-title">
-          {t('全球 YouTube 博主')} <span className="accent">{t('排名与增长，每周一更新')}</span>
+          {t('全球 YouTube 博主')} <span className="accent">{t('排名与增长，每日更新')}</span>
         </h1>
         <p className="hero-sub">{t('按国家、分类、订阅层级查询订阅 5 万以上的频道，追踪每周订阅与播放变化。')}</p>
         <div style={{ width: '100%', maxWidth: 680 }}>
@@ -131,7 +131,7 @@ export default async function Home() {
           {catList.map((c, i) => {
             const name = categoryLabel(c, t.lang);
             return (
-              <Link key={c.id} href={`/top/category/${c.slug}`} className={c.parentId ? 'cell sub-cat' : 'cell'} title={name}>
+              <Link prefetch={false} key={c.id} href={`/top/category/${c.slug}`} className={c.parentId ? 'cell sub-cat' : 'cell'} title={name}>
                 <span className="cell-ic" style={{ background: TINTS[i % 8][0], color: TINTS[i % 8][1] }}>{Array.from(name)[0]}</span>
                 <span className="cell-t">{name}</span>
                 <span className="cell-n">{fmtCount(c.n, t.lang)}</span>
@@ -156,7 +156,7 @@ export default async function Home() {
           {known.map((c) => {
             const name = countryLabel(c.countryCode, countryNames[c.countryCode!], t.lang);
             return (
-              <Link key={c.countryCode} href={`/top/country/${c.countryCode!.toLowerCase()}`} className="cell" title={name}>
+              <Link prefetch={false} key={c.countryCode} href={`/top/country/${c.countryCode!.toLowerCase()}`} className="cell" title={name}>
                 <span className="flag" aria-hidden="true">{flag(c.countryCode!)}</span>
                 <span className="cell-t">{name}</span>
                 <span className="cell-n">{fmtCount(c._count, t.lang)}</span>
@@ -176,7 +176,7 @@ export default async function Home() {
       <section className="card cta-card">
         <div style={{ maxWidth: 640 }}>
           <h2 className="h2">{t('你的频道还没被收录？')}</h2>
-          <p className="sub">{t('订阅 5 万以上的频道提交后，下次周更自动收录；博主认领后可修改国家和分类。')}</p>
+          <p className="sub">{t('订阅 5 万以上的频道提交后，下次每日更新自动收录；博主认领后可修改国家和分类。')}</p>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link href="/submit" className="btn-solid">{t('提交收录')}</Link>

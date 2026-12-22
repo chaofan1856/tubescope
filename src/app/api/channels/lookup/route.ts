@@ -6,7 +6,7 @@ import { limit } from '@/lib/ratelimit';
 import { fetchChannelByHandle, fetchChannelsByIds, parseChannelInput } from '@/lib/youtube';
 
 // 提交收录时识别频道：先查库，再用 YouTube API（如果配置了密钥）
-// 需要登录并限流，避免消耗每周采集共用的 YouTube API 配额
+// 需要登录并限流，避免消耗每日采集共用的 YouTube API 配额
 export const GET = api(async (req: Request) => {
   const s = await requireUser();
   const q = (new URL(req.url).searchParams.get('q') || '').slice(0, 300);

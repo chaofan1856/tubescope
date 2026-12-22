@@ -19,15 +19,15 @@ const dict: Record<string, string> = {
   '@colon': ': ',
   '@lang.label': 'Language',
   '@seo.home.title': '{siteName} - Global YouTube Creator Rankings & Growth Stats',
-  '@seo.home.description': 'Rank YouTube channels with 50K+ subscribers worldwide by country, category and subscriber tier. Subscriber and view growth updated weekly.',
+  '@seo.home.description': 'Rank YouTube channels with 50K+ subscribers worldwide by country, category and subscriber tier. Subscriber and view growth updated daily.',
   '@seo.rank.title': '{heading} ({week}) - {siteName}',
-  '@seo.rank.description': '{heading}, ranked by subscribers with weekly growth and 12-week trends. Updated every Monday.',
+  '@seo.rank.description': '{heading}, ranked by subscribers with weekly growth and 12-week trends. Updated daily.',
   '@seo.channel.title': '{channel}: {subscribers} Subscribers, Rankings & Growth - {siteName}',
   '@seo.channel.description': '{channel} ({country} · {category}) has {subscribers} subscribers. See weekly subscriber and view growth and rankings across every dimension.',
   '@seo.ai.title': 'Top AI YouTube Creators ({week}) - {siteName}',
-  '@seo.ai.description': 'Rankings of AI YouTube creators with 50K+ subscribers across AI news, tool reviews, coding, paper explainers and more. Updated weekly.',
+  '@seo.ai.description': 'Rankings of AI YouTube creators with 50K+ subscribers across AI news, tool reviews, coding, paper explainers and more. Updated daily.',
   '@seo.chinese.title': 'Top Chinese-language YouTube Creators ({week}) - {siteName}',
-  '@seo.chinese.description': 'Rankings of Chinese-language YouTube creators with 50K+ subscribers, by region: mainland China, Taiwan, Hong Kong, Malaysia, Singapore and more. Updated weekly.',
+  '@seo.chinese.description': 'Rankings of Chinese-language YouTube creators with 50K+ subscribers, by region: mainland China, Taiwan, Hong Kong, Malaysia, Singapore and more. Updated daily.',
   '@seo.distribution.title': 'YouTube Creator Distribution Stats - {siteName}',
   '@seo.distribution.description': 'How YouTube channels worldwide are distributed by subscriber tier, country and category.',
   '@seo.search.title': 'Search "{q}" - {siteName}',
@@ -35,8 +35,8 @@ const dict: Record<string, string> = {
   '@seo.advertise.title': 'Advertise - {siteName}',
   '@seo.advertise.description': 'Advertise on {siteName}: below-nav banner, channel page slots and topic sponsorships, reaching marketers, brands and creators who follow YouTube creator data.',
   '@seo.top.title': 'Top 100 {topic} YouTube Channels{place} ({week}) - {siteName}',
-  '@seo.top.description': 'The most-subscribed {topic} YouTube channels{place}: {n} channels with 50K+ subscribers tracked, {subs} subscribers combined. Subscriber counts and growth updated every Monday.',
+  '@seo.top.description': 'The most-subscribed {topic} YouTube channels{place}: {n} channels with 50K+ subscribers tracked, {subs} subscribers combined. Subscriber counts and growth updated daily.',
   '@seo.topIndex.title': 'All YouTube Channel Rankings by Country, Category & Language - {siteName}',
-  '@seo.topIndex.description': 'Browse YouTube channel rankings by country, category, language and country × category. Updated weekly.'
+  '@seo.topIndex.description': 'Browse YouTube channel rankings by country, category, language and country × category. Updated daily.'
 };
 export default dict;

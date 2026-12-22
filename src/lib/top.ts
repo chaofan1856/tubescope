@@ -194,12 +194,19 @@ async function categoryFacet(r: Resolved, lang: Lang, hrefOf: (slug: string) => 
     });
 }
 
-export async function topPageData(r: Resolved, lang: Lang) {
+/** 榜单页的排序方式（?by=）。默认按订阅数，其他方式不单独收录 */
+export const TOP_BY = ['subs', 'growth', 'rate', 'growth4', 'views', 'decline'] as const;
+export type TopBy = (typeof TOP_BY)[number];
+export const parseBy = (v: unknown): TopBy => (TOP_BY as readonly unknown[]).includes(v) ? (v as TopBy) : 'subs';
+
+export async function topPageData(r: Resolved, lang: Lang, by: TopBy = 'subs') {
   const where = topWhere(r);
-  const [s, rows, growth] = await Promise.all([
+  const [s, lead, listed, growth, declineN] = await Promise.all([
     stats(r),
-    topList(where, 'subs', PAGE_SIZE),
-    topList({ ...where, weeklySubGrowth: { gt: 0 } }, 'growth', 10)
+    topList(where, 'subs', 3),
+    topList(by === 'decline' ? { ...where, weeklySubGrowth: { lt: 0 } } : where, by, PAGE_SIZE),
+    topList({ ...where, weeklySubGrowth: { gt: 0 } }, 'growth', 1),
+    cdb.channel.count({ where: { ...where, weeklySubGrowth: { lt: 0 } } })
   ]);
 
   // 相关榜单（内链）：按页面类型给出不同的分组
@@ -217,7 +224,7 @@ export async function topPageData(r: Resolved, lang: Lang) {
     related.push({ title: 'countriesInCat', links: await countryFacet(r, lang, (c) => topPath({ country: c, cat: r.category!.slug })) });
     related.push({ title: 'otherCats', links: await categoryFacet({ ...r, category: null }, lang, (slug) => topPath({ cat: slug })).then((l) => l.filter((x) => x.href !== topPath({ cat: r.category!.parent?.slug ?? r.category!.slug }))) });
   }
-  return { stats: s, rows, growth, related: related.filter((g) => g.links.length) };
+  return { stats: s, lead, rows: listed, growth, declineN, related: related.filter((g) => g.links.length) };
 }
 
 export type TopIndexItem = { spec: TopSpec; href: string; n: number };

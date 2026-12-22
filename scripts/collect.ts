@@ -1,8 +1,8 @@
-// 每周采集入口：npm run collect（GitHub Actions 每周一调用）
+// 手动采集一次：npm run collect。每天的定时采集由 scripts/worker.ts 负责
 import { runCollect } from '../src/lib/collector';
 import { db } from '../src/lib/db';
 
-runCollect({ trigger: process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' ? 'manual' : 'schedule' })
+runCollect({ trigger: 'manual' })
   .then((r) => {
     console.log(JSON.stringify(r));
   })

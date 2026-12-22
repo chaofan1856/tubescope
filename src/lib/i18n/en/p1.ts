@@ -19,7 +19,7 @@ const dict: Record<string, string> = {
   '{week}数据已更新 · {date}': '{week} data updated · {date}',
   '{week}数据待首次采集': '{week} · awaiting first data collection',
   '全球 YouTube 博主': 'Global YouTube creator',
-  '排名与增长，每周一更新': 'rankings & growth, updated every Monday',
+  "排名与增长，每日更新": "rankings & growth, updated daily",
   '按国家、分类、订阅层级查询订阅 5 万以上的频道，追踪每周订阅与播放变化。': 'Explore channels with 50K+ subscribers by country, category and subscriber tier, and track weekly changes in subscribers and views.',
   '热门': 'Trending',
   '游戏': 'Gaming',
@@ -52,7 +52,7 @@ const dict: Record<string, string> = {
   '新晋百万': 'New 1M',
   '播放总榜': 'Top views',
   '还没有数据，请在后台录入或运行采集': 'No data yet — add channels in the admin or run data collection',
-  '需要两周以上的快照，第二次周更后生成': 'Needs at least two weekly snapshots; available after the second weekly update',
+  "需积累 7 天以上的数据后生成": "Available once 7 days of data have been collected",
   '列表最多展示前 1,000 条': 'Lists show up to the top 1,000',
   '查看完整排行榜': 'View full rankings',
 
@@ -63,7 +63,7 @@ const dict: Record<string, string> = {
   '全部国家': 'All countries',
 
   // 首页流程
-  '每周一采集': 'Collected every Monday',
+  "每日采集": "Collected daily",
   '用 YouTube Data API 拉取全部收录频道的订阅、播放、视频数，免费配额内完成': 'Subscribers, views and video counts for every indexed channel are pulled via the YouTube Data API, within the free quota',
   '计算增长': 'Growth calculated',
   '与上周快照对比，得出周增长、4 周增长和排名；新跨过 5 万的频道自动入库': "Compared with last week's snapshot to get weekly growth, 4-week growth and rank; channels newly crossing 50K are added automatically",
@@ -72,7 +72,7 @@ const dict: Record<string, string> = {
 
   // 首页 CTA
   '你的频道还没被收录？': 'Is your channel not listed yet?',
-  '订阅 5 万以上的频道提交后，下次周更自动收录；博主认领后可修改国家和分类。': 'Channels with 50K+ subscribers are listed automatically in the next weekly update after submission. Once claimed, creators can edit their country and category.',
+  "订阅 5 万以上的频道提交后，下次每日更新自动收录；博主认领后可修改国家和分类。": "Channels with 50K+ subscribers are listed automatically in the next daily update after submission. Once claimed, creators can edit country and category.",
   '认领我的频道': 'Claim my channel',
 
   // 搜索框
@@ -80,7 +80,7 @@ const dict: Record<string, string> = {
   '搜索频道名、@handle 或粘贴频道链接': 'Search by channel name, @handle, or paste a channel URL',
 
   // 页脚
-  '收录订阅 5 万以上的 YouTube 频道，每周一更新排名与增长数据。': 'Tracking YouTube channels with 50K+ subscribers. Rankings and growth updated every Monday.',
+  "收录订阅 5 万以上的 YouTube 频道，每日更新排名与增长数据。": "Tracking YouTube channels with 50K+ subscribers. Rankings and growth updated daily.",
   '产品': 'Product',
   '账户': 'Account',
   '登录 / 注册': 'Log in / Sign up',

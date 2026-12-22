@@ -1,3 +1,4 @@
+import { MAX_ROWS } from '@/lib/constants';
 import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { api, requireAdmin } from '@/lib/session';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export const GET = api(async () => {
   await requireAdmin();
-  const ads = await db.ad.findMany({ orderBy: [{ enabled: 'desc' }, { startAt: 'desc' }] });
+  const ads = await db.ad.findMany({ orderBy: [{ enabled: 'desc' }, { startAt: 'desc' }], take: MAX_ROWS });
   return { ads };
 });
 

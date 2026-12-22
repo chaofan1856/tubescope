@@ -29,5 +29,21 @@ services:
     ports:
       - '3000:3000'
 
+  # 每日采集：与网站分开的常驻进程，每天自动运行一次；没有配置 YOUTUBE_API_KEY 时只等待
+  worker:
+    build: .
+    command: ['node_modules/.bin/tsx', 'scripts/worker.ts']
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 60s
+    depends_on:
+      app:
+        condition: service_started
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://tubescope:${POSTGRES_PASSWORD:-tubescope}@db:5432/tubescope?schema=public
+
 volumes:
   pgdata:

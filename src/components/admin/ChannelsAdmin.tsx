@@ -147,7 +147,7 @@ export default function ChannelsAdmin({ countries, categories }: { countries: Op
       <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search allowClear placeholder="名称 / handle / 频道 ID" style={{ width: 240 }} onSearch={(q) => set({ q })} />
         <Select allowClear placeholder="状态" style={{ width: 110 }} onChange={(status) => set({ status })} options={Object.entries(STATUS).map(([k, [l]]) => ({ value: k, label: l }))} />
-        <Select allowClear placeholder="来源" style={{ width: 110 }} onChange={(source) => set({ source })} options={[{ value: 'api', label: '采集' }, { value: 'manual', label: '手工' }, { value: 'seed', label: '样例' }]} />
+        <Select allowClear placeholder="来源" style={{ width: 110 }} onChange={(source) => set({ source })} options={[{ value: 'discover', label: '自动发现' }, { value: 'api', label: '采集' }, { value: 'manual', label: '手工' }, { value: 'seed', label: '样例' }]} />
         <Select allowClear showSearch optionFilterProp="label" placeholder="国家" style={{ width: 130 }} onChange={(country) => set({ country })} options={[{ value: 'unknown', label: '未知国家' }, ...countries]} />
         <Select allowClear showSearch optionFilterProp="label" placeholder="分类" style={{ width: 170 }} onChange={(categoryId) => set({ categoryId })} options={categories} />
         <Checkbox onChange={(e) => set({ ai: e.target.checked })}>AI 博主</Checkbox>

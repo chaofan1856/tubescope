@@ -74,7 +74,7 @@ const dict: Record<string, string> = {
   '未分类': 'Uncategorized',
   '博主已认领': 'Claimed by creator',
   '本周 {n}（{pct}）': '{n} this week ({pct})',
-  '周增长待下次周更': 'Weekly growth available after next update',
+  "周增长需积累 7 天数据": "Weekly growth needs 7 days of data",
   '本周 {n}': '{n} this week',
   '视频数': 'Videos',
   '近 4 周发布 {n} 条': '{n} uploads in last 4 weeks',

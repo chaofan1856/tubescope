@@ -60,8 +60,8 @@ export default async function DistributionPage() {
     [t('总视频数'), big(o.videos_sum), t('全部收录频道累计')],
     [t('订阅中位数'), big(o.subs_median), t('平均 {n}', { n: big(o.subs_avg) })],
     [t('百万订阅频道'), <CountUp key="b" value={o.million} locale={loc} />, t('占 {p}', { p: fmtShare(o.million, total) })],
-    [t('本周新增订阅'), o.with_growth ? fmtGrowth(o.weekly_sum, lang) : '—', o.with_growth ? t('{n} 个频道有周增长数据', { n: num(o.with_growth) }) : t('周增长待下次周更')],
-    [t('周增长率中位数'), o.growth_median === null ? '—' : fmtPct(o.growth_median), o.growth_avg === null ? t('周增长待下次周更') : t('平均 {n}', { n: fmtPct(o.growth_avg) })]
+    [t('本周新增订阅'), o.with_growth ? fmtGrowth(o.weekly_sum, lang) : '—', o.with_growth ? t('{n} 个频道有周增长数据', { n: num(o.with_growth) }) : t('周增长需积累 7 天数据')],
+    [t('周增长率中位数'), o.growth_median === null ? '—' : fmtPct(o.growth_median), o.growth_avg === null ? t('周增长需积累 7 天数据') : t('平均 {n}', { n: fmtPct(o.growth_avg) })]
   ];
 
   return (
@@ -141,7 +141,7 @@ export default async function DistributionPage() {
                   </>
                 );
                 return href ? (
-                  <Link key={k as string} href={href as string}>
+                  <Link prefetch={false} key={k as string} href={href as string}>
                     {inner}
                   </Link>
                 ) : (
@@ -185,7 +185,7 @@ export default async function DistributionPage() {
                   <tr key={c.code || 'unknown'}>
                     <td className="mute num">{i + 1}</td>
                     <td>
-                      <Link href={c.code ? `/top/country/${c.code.toLowerCase()}` : '/rank?country=unknown'} className="cty">
+                      <Link prefetch={false} href={c.code ? `/top/country/${c.code.toLowerCase()}` : '/rank?country=unknown'} className="cty">
                         <span className="code">{c.code || '??'}</span>
                         {c.code ? countryLabel(c.code, c.name, lang) : t('未知国家')}
                       </Link>
@@ -237,7 +237,7 @@ export default async function DistributionPage() {
         <div className="dash-3">
           {(
             [
-              [t('周增长率分布'), t('本周订阅增长率（相对上周）'), GROWTH_BUCKETS, s.growth, t('周增长待下次周更')],
+              [t('周增长率分布'), t('本周订阅增长率（相对上周）'), GROWTH_BUCKETS, s.growth, t('周增长需积累 7 天数据')],
               [t('更新频率'), t('近 4 周发布的视频数'), UPLOAD_BUCKETS, s.uploads, t('数据积累中')],
               [t('频道开通年份'), t('按 YouTube 频道创建时间'), YEAR_BUCKETS, s.years, t('数据积累中')]
             ] as [string, string, string[], number[], string][]

@@ -32,7 +32,8 @@ export async function POST(req: Request) {
   }
   let vid = cookies().get('ts_vid')?.value;
   const res = new NextResponse(null, { status: 204 });
-  if (!vid) {
+  // cookie 可被客户端随意修改，格式不对就重新生成
+  if (!vid || !/^[0-9a-f-]{36}$/i.test(vid)) {
     vid = randomUUID();
     res.cookies.set('ts_vid', vid, { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 365, path: '/' });
   }

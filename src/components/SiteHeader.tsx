@@ -17,25 +17,30 @@ import {
   RobotOutlined,
   SearchOutlined,
   SettingOutlined,
+  SwapOutlined,
   UserOutlined
 } from '@ant-design/icons';
 import { LogoMark } from './Logo';
 import { useT } from './LangProvider';
 import { LANGS, type Lang } from '@/lib/i18n';
 
-// 主导航；「专题榜」是下拉分组，收纳 AI 博主与中文博主
+// 主导航；「专题榜」是下拉分组，收纳 AI 博主、中文博主与数据分布
 type NavItem = { href: string; label: string; icon: React.ReactNode; desc?: string; color?: string };
 const TOPICS: NavItem[] = [
   { href: '/ai', label: 'AI 博主', icon: <RobotOutlined />, desc: 'AI 资讯、工具测评、编程开发等频道', color: 'linear-gradient(135deg,#FF8A3D,#FF5C8A)' },
-  { href: '/chinese', label: '中文博主', icon: <GlobalOutlined />, desc: '中国大陆、港澳台、东南亚及海外中文频道', color: 'linear-gradient(135deg,#E6303C,#FFB800)' }
+  { href: '/chinese', label: '中文博主', icon: <GlobalOutlined />, desc: '中国大陆、港澳台、东南亚及海外中文频道', color: 'linear-gradient(135deg,#E6303C,#FFB800)' },
+  { href: '/distribution', label: '数据分布', icon: <PieChartOutlined />, desc: '订阅层级、国家、分类与语言的整体分布', color: '#4F46E5' }
 ];
 const NAV: (NavItem | { group: string; icon: React.ReactNode; items: NavItem[] })[] = [
   { href: '/', label: '首页', icon: <HomeOutlined /> },
   { href: '/rank', label: '排行榜', icon: <BarChartOutlined /> },
   { group: '专题榜', icon: <AppstoreOutlined />, items: TOPICS },
-  { href: '/distribution', label: '数据分布', icon: <PieChartOutlined /> },
-  { href: '/top', label: '榜单大全', icon: <OrderedListOutlined /> }
+  { href: '/top', label: '榜单大全', icon: <OrderedListOutlined /> },
+  { href: '/compare', label: '对比', icon: <SwapOutlined /> }
 ];
+
+// 菜单文字较长的语言：顶部搜索框收成图标，避免一行放不下
+const LONG = new Set<Lang>(['es', 'fr', 'pt', 'ru', 'id']);
 
 type User = { email: string; role: string; name?: string | null } | null;
 
@@ -73,7 +78,7 @@ export default function SiteHeader({ user }: { user: User }) {
   const langBtn = (
     <Dropdown menu={langMenu} trigger={['click']} placement="bottomRight" open={langOpen} onOpenChange={setLangOpen}>
       <Button type="text" icon={<TranslationOutlined />} aria-label={t('语言')}>
-        {curName} <DownOutlined style={{ fontSize: 10 }} />
+        <span className="lang-name">{curName}</span> <DownOutlined style={{ fontSize: 10 }} />
       </Button>
     </Dropdown>
   );
@@ -95,7 +100,7 @@ export default function SiteHeader({ user }: { user: User }) {
   }
 
   return (
-    <header className="site-header">
+    <header className={`site-header${LONG.has(t.lang) ? ' hd-long' : ''}`}>
       <div className="wrap inner">
         <Link href="/" className="logo">
           <LogoMark />
@@ -114,14 +119,14 @@ export default function SiteHeader({ user }: { user: User }) {
                       <span className="nav-ic" style={{ background: i.color }}>{i.icon}</span>
                       <span>
                         <b>{t(i.label)}</b>
-                        <small>{t(i.desc!)}</small>
+                        {i.desc && <small>{t(i.desc)}</small>}
                       </span>
                     </Link>
                   ))}
                 </div>
               </div>
             ) : (
-              <Link key={n.href} href={n.href} className={isOn(n.href) ? 'on' : ''}>
+              <Link key={n.href} href={n.href} className={`${isOn(n.href) ? 'on' : ''}${n.href === '/' ? ' nav-home' : ''}`}>
                 {t(n.label)}
               </Link>
             )

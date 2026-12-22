@@ -1,8 +1,7 @@
-name: Weekly collect
+# 备用：定时采集由服务器上的 worker 容器负责，这里只用于手动补跑
+name: Collect (manual)
 
 on:
-  schedule:
-    - cron: '0 2 * * 1' # 每周一 UTC 02:00（北京时间 10:00）
   workflow_dispatch:
 
 jobs:
@@ -25,5 +24,3 @@ jobs:
       # 不在这里改数据库结构：结构变更只由应用部署时的 prisma migrate deploy 执行
       - name: 采集
         run: npm run collect
-      - name: 发送周报
-        run: npm run digest

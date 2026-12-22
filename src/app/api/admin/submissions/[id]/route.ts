@@ -38,6 +38,9 @@ export const POST = api(async (req: Request, { params }: { params: { id: string 
         const p = parseChannelInput(sub.channelUrl);
         if (!p) throw new HttpError(400, '无法从链接解析频道，请在「频道管理」手工新建后再驳回此提交');
         const exists = await db.channel.findFirst({ where: p.youtubeId ? { youtubeId: p.youtubeId } : { handle: { equals: p.handle, mode: 'insensitive' } } });
+        if (exists?.status === 'REMOVED' && !exists.note?.startsWith('采集未返回')) throw new HttpError(400, '该频道之前被管理员下榜，如需恢复请先在「频道管理」修改状态');
+        // 已在观察池：下次采集优先查询，达到 5 万订阅即上榜
+        if (exists && exists.status !== 'ACTIVE') await db.channel.update({ where: { id: exists.id }, data: { lastCheckedAt: null } });
         channelId = exists
           ? exists.id
           : (await db.channel.create({ data: { title: p.handle || p.youtubeId!, handle: p.handle, youtubeId: p.youtubeId, status: 'WATCH', source: 'manual', note: `用户提交（${sub.user.email}）` } })).id;

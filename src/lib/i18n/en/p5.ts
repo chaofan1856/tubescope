@@ -15,7 +15,7 @@ const dict: Record<string, string> = {
   '本周{place}{topic}涨粉最快的 YouTube 频道是哪个？': 'Which {topic} YouTube channel{place} gained the most subscribers this week?',
   '{g}，本周新增 {x} 订阅。': '{g}, adding {x} subscribers this week.',
   '榜单多久更新一次？': 'How often are these rankings updated?',
-  '每周一根据 YouTube Data API 的公开统计更新。订阅数为 YouTube 公开的 3 位有效数字值。': 'Every Monday, from public YouTube Data API statistics. Subscriber counts are the public values YouTube rounds to 3 significant digits.',
+  "每天根据 YouTube Data API 的公开统计更新。订阅数为 YouTube 公开的 3 位有效数字值。": "Every day, from public YouTube Data API statistics. Subscriber counts are the public values YouTube rounds to 3 significant figures.",
   '{topic}频道分布的国家': 'Countries with {topic} channels',
   '其他国家的{cat}榜单': 'Top {cat} channels in other countries',
   '{country}的其他分类榜单': 'Other categories in {country}',
